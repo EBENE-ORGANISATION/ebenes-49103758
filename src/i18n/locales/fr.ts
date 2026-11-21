@@ -1,199 +1,106 @@
 const fr = {
   accueil: {
-    titre: "La gestion de votre entreprise, aux règles du Togo.",
-    intro: "Ébène Suite réunit dans une seule application la facturation, la comptabilité SYSCOHADA, les déclarations fiscales togolaises, le stock, les immobilisations, le personnel et la paie. Le dirigeant, le comptable, le service RH et le cabinet comptable travaillent sur les mêmes données, chacun avec ses propres droits.",
-    reperes: ["Plan comptable SYSCOHADA", "IRPP, CNSS, AMU, TVA, IS/IMF, patente", "Plusieurs sociétés, un seul compte", "Navigateur, Windows, Android"],
-    probleme: {
-      titre: "Le problème qu'elle résout",
-      texte: "Dans beaucoup de PME, la gestion est éclatée : les factures dans un cahier ou un fichier Word, la paie dans un tableur, la comptabilité chez le comptable qui ressaisit tout, les déclarations faites à la dernière minute. Chaque ressaisie fait perdre du temps et ajoute un risque d'erreur. Ébène Suite part d'une idée simple : chaque information est saisie une seule fois, puis elle sert partout où elle est utile.",
-      exemple: "Exemple : une facture de vente",
-      flux: ["Le commercial établit la facture", "puis", "le stock baisse", "et", "l'écriture comptable est créée", "puis", "la TVA collectée alimente la déclaration", "et", "le tableau de bord se met à jour"],
-      resultat: "Personne n'a recopié la facture. Le comptable la retrouve dans le journal, le dirigeant voit son chiffre d'affaires du mois, la déclaration de TVA est déjà préparée.",
+    surtitre: "Logiciel de gestion · Lomé, Togo",
+    titre: "RH, paie, comptabilité SYSCOHADA et fiscalité togolaise, au même endroit.",
+    intro: "Ébène Suite réunit la paie, la comptabilité, les déclarations fiscales, le stock et la facturation des PME togolaises, sur ordinateur, navigateur et téléphone Android.",
+    navigation: {
+      logiciel: "Logiciel",
+      modules: "Modules",
+      reperes: "Repères Togo",
+      contact: "Contact",
     },
-    profils: {
-      titre: "À qui elle sert",
-      texte: "Chaque utilisateur reçoit un rôle dans chaque société : il ne voit et ne modifie que ce qui le concerne.",
-      items: [
-        {
-          titre: "Le dirigeant de PME",
-          texte: "Sait chaque jour où en sont sa trésorerie, ses ventes et ses échéances. Valide les opérations importantes.",
-        },
-        {
-          titre: "Le comptable",
-          texte: "Travaille sur des écritures déjà saisies, produit la balance, les états financiers et la liasse sans ressaisie.",
-        },
-        {
-          titre: "Le responsable RH",
-          texte: "Gère les dossiers du personnel, les contrats, les absences et prépare des bulletins de paie calculés aux règles togolaises.",
-        },
-        {
-          titre: "Le cabinet comptable",
-          texte: "Suit les dossiers de plusieurs clients depuis un espace dédié, avec son équipe, sur invitation du client.",
-        },
-        {
-          titre: "Le salarié",
-          texte: "Consulte ses bulletins et ses informations personnelles dans son propre portail.",
-        },
-      ],
-    },
-    modules: {
-      titre: "Ce qu'elle fait, module par module",
-      texte: "Les modules sont reliés entre eux. Une entreprise peut commencer par un seul module, par exemple la facturation ou la paie, et ajouter les autres ensuite.",
-      items: [
-        {
-          titre: "Tableau de bord et trésorerie",
-          pour: "Pour décider vite",
-          points: ["Chiffre d'affaires, charges et résultat du mois", "Trésorerie disponible et mouvements", "Récapitulatif annuel"],
-        },
-        {
-          titre: "Commercial",
-          pour: "Pour vendre et encaisser",
-          points: ["Devis transformables en factures", "Factures au format professionnel, prêtes à envoyer", "Lecture automatique d'une facture fournisseur à partir d'une photo ou d'un PDF"],
-        },
-        {
-          titre: "Comptabilité SYSCOHADA",
-          pour: "Pour des comptes justes",
-          points: ["Saisie guidée pour les non-comptables, saisie experte pour les comptables", "Journal, grand livre, balance", "Bilan, compte de résultat et liasse générés à partir des écritures", "Exercices comptables, clôture, emprunts"],
-        },
-        {
-          titre: "Fiscalité togolaise",
-          pour: "Pour déclarer à temps",
-          points: ["TVA, IS et IMF, patente", "Calendrier des échéances et acomptes", "Taux tenus à jour, avec leur historique"],
-        },
-        {
-          titre: "Stock",
-          pour: "Pour savoir ce qu'on a",
-          points: ["Entrées, sorties et état des quantités", "Mise à jour par les ventes", "Inventaire"],
-        },
-        {
-          titre: "Immobilisations",
-          pour: "Pour suivre ses équipements",
-          points: ["Registre des biens de l'entreprise", "Plans d'amortissement calculés automatiquement"],
-        },
-        {
-          titre: "Personnel et paie",
-          pour: "Pour payer juste",
-          points: ["Dossiers du personnel, import depuis Excel", "Contrats, absences, congés, heures supplémentaires", "Bulletins avec IRPP, CNSS et AMU calculés", "Calcul des indemnités, circuit de validation des bulletins"],
-        },
-        {
-          titre: "Portail salarié",
-          pour: "Pour informer sans papier",
-          points: ["Chaque salarié retrouve ses bulletins", "Il ne voit que ses propres données"],
-        },
-        {
-          titre: "Espace cabinet comptable",
-          pour: "Pour travailler avec son comptable",
-          points: ["Le client invite son cabinet ; le cabinet accepte", "Le cabinet répartit les dossiers dans son équipe", "Le client reçoit chaque semaine un récapitulatif du travail fait"],
-        },
-      ],
-    },
-    etapes: {
-      titre: "Comment ça marche",
-      texte: "La mise en route suit toujours le même ordre. Elle peut se faire en une demi-journée pour une petite société.",
-      items: [
-        {
-          titre: "Créer la société",
-          texte: "Raison sociale, identifiants fiscaux et sociaux, activités exercées. Une même personne peut gérer plusieurs sociétés et passer de l'une à l'autre.",
-        },
-        {
-          titre: "Inviter les utilisateurs",
-          texte: "Chaque personne reçoit un e-mail d'invitation et un rôle : administrateur, comptable, RH, salarié. Les droits s'appliquent société par société.",
-        },
-        {
-          titre: "Saisir l'activité au quotidien",
-          texte: "Devis, factures, dépenses, mouvements de stock, absences. Ces saisies produisent elles-mêmes les écritures comptables.",
-        },
-        {
-          titre: "Préparer la paie chaque mois",
-          texte: "Les bulletins sont calculés, puis soumis et validés avant d'être mis à disposition des salariés dans leur portail.",
-        },
-        {
-          titre: "Suivre les échéances",
-          texte: "Des alertes par e-mail rappellent ce qui arrive à échéance ; le tableau de bord montre où en est l'entreprise.",
-        },
-        {
-          titre: "Clôturer l'exercice",
-          texte: "Balance, bilan, compte de résultat et liasse sont produits à partir des écritures de l'année.",
-        },
-      ],
-    },
-    benefices: {
-      titre: "Ce que vous y gagnez",
-      colonnes: ["Bénéfice", "Aujourd'hui, souvent", "Avec Ébène Suite"],
+    navigationPrincipale: "Navigation principale",
+    navigationPied: "Navigation de pied de page",
+    telechargement: { titre: "Télécharger l'application", android: "Android (.apk)", windows: "Windows (.exe)" },
+    bulletin: {
+      libelle: "Exemple de bulletin de paie",
+      titre: "Bulletin de paie",
       lignes: [
-        ["Du temps", "La même facture est écrite deux ou trois fois : à la vente, dans le tableur, chez le comptable.", "Une seule saisie, réutilisée par la comptabilité, la fiscalité et le tableau de bord."],
-        ["Des paies justes", "Formules de tableur recopiées d'un mois à l'autre, taux oubliés.", "IRPP, CNSS et AMU calculés selon les règles togolaises, avec validation avant diffusion."],
-        ["Des déclarations à l'heure", "Les dates limites sont découvertes trop tard.", "Calendrier des échéances et alertes par e-mail."],
-        ["Une vision claire", "Le dirigeant attend le bilan pour connaître son résultat.", "Ventes, charges et trésorerie visibles chaque jour."],
-        ["Un meilleur travail avec le comptable", "Pièces transmises en vrac, relances, ressaisie.", "Le cabinet travaille directement dans le dossier et rend compte chaque semaine."],
-        ["Des données qui restent à vous", "Les fichiers sont dispersés sur des ordinateurs et des clés USB.", "Données centralisées, exportables en Excel à tout moment, sauvegarde possible sur Google Drive."],
+        "Salaire de base",
+        "Heures supplémentaires",
+        "CNSS et AMU salarié",
+        "IRPP",
+      ],
+      net: "Net à payer",
+      etats: ["Brouillon","Validé","Payé"],
+    },
+    chiffres: ["modules reliés entre eux","plateformes : navigateur, Windows, Android","langues : français et anglais"],
+    modules: {
+      surtitre: "Les modules",
+      libelle: "Ce que fait Ébène Suite",
+      titre: "Un seul logiciel pour la paie, la comptabilité et le fiscal",
+      texte: "Les modules partagent les données utiles à la gestion de votre entreprise.",
+      items: [
+        { titre: "Paie et personnel", texte: "Dossiers du personnel, import depuis Excel. Contrats, absences, congés, heures supplémentaires. Bulletins avec IRPP, CNSS et AMU calculés. Calcul des indemnités, circuit de validation des bulletins." },
+        { titre: "Comptabilité SYSCOHADA", texte: "Saisie guidée pour les non-comptables, saisie experte pour les comptables. Journal, grand livre, balance. Bilan, compte de résultat et liasse générés à partir des écritures. Exercices comptables, clôture, emprunts." },
+        { titre: "Fiscalité togolaise", texte: "TVA, IS et IMF, patente. Calendrier des échéances et acomptes. Taux tenus à jour, avec leur historique." },
+        { titre: "Commercial", texte: "Devis transformables en factures. Factures au format professionnel, prêtes à envoyer. Lecture automatique d'une facture fournisseur à partir d'une photo ou d'un PDF." },
+        { titre: "Stock", texte: "Entrées, sorties et état des quantités. Mise à jour par les ventes. Inventaire." },
+        { titre: "Immobilisations", texte: "Registre des biens de l'entreprise. Plans d'amortissement calculés automatiquement." },
+        { titre: "Tableau de bord et trésorerie", texte: "Chiffre d'affaires, charges et résultat du mois. Trésorerie disponible et mouvements. Récapitulatif annuel." },
+        { titre: "Portail salarié", texte: "Chaque salarié retrouve ses bulletins. Il ne voit que ses propres données." },
+        { titre: "Espace cabinet comptable", texte: "Le client invite son cabinet ; le cabinet accepte. Le cabinet répartit les dossiers dans son équipe. Le client reçoit chaque semaine un récapitulatif du travail fait." },
       ],
     },
-    securite: {
-      titre: "Sécurité et confidentialité",
-      items: [
-        {
-          titre: "Cloisonnement par société",
-          texte: "Les données d'une société ne sont jamais visibles par les utilisateurs d'une autre.",
-        },
-        {
-          titre: "Droits par rôle",
-          texte: "Un salarié ne voit que son dossier ; un comptable n'accède qu'aux sociétés où il est invité.",
-        },
-        {
-          titre: "Double authentification",
-          texte: "Exigée pour les opérations d'administration les plus sensibles.",
-        },
-        {
-          titre: "Traçabilité",
-          texte: "Les actions importantes, notamment celles du cabinet, sont enregistrées dans un journal.",
-        },
-        {
-          titre: "Sauvegarde et export",
-          texte: "Export Excel complet et sauvegarde sur Google Drive.",
-        },
-      ],
-    },
-    utilisation: {
-      titre: "Où l'utiliser",
-      items: [
-        {
-          titre: "Au bureau",
-          texte: "Dans le navigateur ou avec l'application Windows.",
-        },
-        {
-          titre: "Sur le terrain",
-          texte: "Avec l'application Android, et un mode d'affichage « confort terrain » plus lisible en plein soleil.",
-        },
-        {
-          titre: "En français ou en anglais",
-          texte: "La langue se choisit dans l'application.",
-        },
-        {
-          titre: "Connexion fragile",
-          texte: "Une bannière prévient quand la connexion est perdue et disparaît quand elle revient.",
-        },
+    logiciel: {
+      surtitre: "Le logiciel",
+      texte: "Conçu à Lomé pour les règles togolaises, sur ordinateur Windows, navigateur et Android.",
+      atouts: [
+        ["Plusieurs sociétés sur un même compte",", avec des données cloisonnées pour chacune"],
+        ["Bulletins de paie suivis"," du brouillon à la validation, puis au paiement"],
+        ["Portail salarié",", avec confirmation des nouveaux appareils par e-mail"],
+        ["Rôles par société"," : administrateur, comptable, RH, salarié"],
+        ["Double authentification"," pour les opérations sensibles"],
+        ["Export Excel complet"," et sauvegarde sur Google Drive"],
       ],
       android: "Télécharger pour Android",
       windows: "Télécharger pour Windows",
     },
-    limites: {
-      titre: "Ce qu'il faut savoir aujourd'hui",
-      points: ["L'application a besoin d'une connexion Internet pour enregistrer les saisies.", "La facturation électronique certifiée de l'OTR n'est pas encore intégrée ; son dispositif est suivi.", "Les calculs fiscaux et sociaux suivent les textes en vigueur ; les cas particuliers restent à valider avec votre comptable."],
+    reperes: {
+      surtitre: "Repères",
+      titre: "Repères Togo : les taux à connaître",
+      texte: "Les taux de cotisations sociales appliqués par défaut dans Ébène Suite.",
+      tableau: "Cotisations sociales",
+      cotisation: "Cotisation",
+      taux: "Taux",
+      lignes: [
+        ["CNSS part salarié","4 %"],
+        ["CNSS part patronale","17,5 %"],
+        ["AMU part salarié","5 %"],
+        ["AMU part patronale","5 %"],
+      ],
+      sources: "Sources : Caisse nationale de sécurité sociale du Togo (CNSS) et décret n° 2023-096 relatif à l'Assurance maladie universelle. Vérifié le 21/11/2026. Ces taux restent à confirmer selon votre situation.",
     },
     contact: {
-      titre: "Contact",
-      demo: "Demander une démonstration",
+      titre: "Une question sur la paie, la compta ou le fiscal ?",
+      demo: "Demander une démo",
       message: "Bonjour, je souhaite une démonstration d'Ébène Suite.",
       email: "E-mail",
       copier: "Copier",
       copie: "Adresse e-mail copiée.",
       erreur: "Impossible de copier l’adresse e-mail.",
+      texte: "Écrivez-nous sur WhatsApp ou par e-mail : nous vous montrons Ébène Suite sur vos propres cas.",
+    },
+    lieu: "Lomé, Togo",
+    etapes: {
+      titre: "Comment ça marche",
+      items: [
+        { titre: "Créer la société", texte: "Raison sociale, identifiants fiscaux et sociaux, activités exercées. Une même personne peut gérer plusieurs sociétés et passer de l'une à l'autre." },
+        { titre: "Inviter les utilisateurs", texte: "Chaque personne reçoit un e-mail d'invitation et un rôle : administrateur, comptable, RH, salarié. Les droits s'appliquent société par société." },
+        { titre: "Saisir l'activité au quotidien", texte: "Devis, factures, dépenses, mouvements de stock, absences. Ces saisies produisent elles-mêmes les écritures comptables." },
+        { titre: "Préparer la paie chaque mois", texte: "Les bulletins sont calculés, puis soumis et validés avant d'être mis à disposition des salariés dans leur portail." },
+        { titre: "Suivre les échéances", texte: "Des alertes par e-mail rappellent ce qui arrive à échéance ; le tableau de bord montre où en est l'entreprise." },
+        { titre: "Clôturer l'exercice", texte: "Balance, bilan, compte de résultat et liasse sont produits à partir des écritures de l'année." },
+      ],
+    },
+    limites: {
+      titre: "Ce qu'il faut savoir aujourd'hui",
+      points: ["L'application a besoin d'une connexion Internet pour enregistrer les saisies.","La facturation électronique certifiée de l'OTR n'est pas encore intégrée ; son dispositif est suivi.","Les calculs fiscaux et sociaux suivent les textes en vigueur ; les cas particuliers restent à valider avec votre comptable."],
     },
     connexion: "Se connecter",
     chargement: "Chargement",
     marque: "Ébène Suite",
-    pied: "Logiciel de gestion conçu à Lomé pour les entreprises et les cabinets comptables du Togo.",
+    droits: "© 2026 Ébène Suite",
   },
   tableau_cabinet: {
     titre: "Tableau de bord", mois: "Mois", annee: "Année",

@@ -1,30 +1,40 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { HashRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { HashRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import Accueil from "./Accueil";
 
 beforeEach(async () => {
+  window.history.replaceState(null, "", "#/");
   await i18n.changeLanguage("fr");
 });
 
 afterEach(cleanup);
 
+function RouteCourante() {
+  const { pathname, hash } = useLocation();
+  return <output data-testid="route">{pathname}{hash}</output>;
+}
+
 function monter() {
-  return render(<HashRouter><Accueil /></HashRouter>);
+  return render(<HashRouter><Accueil /><RouteCourante /></HashRouter>);
 }
 
 describe("Accueil", () => {
   it.each([
-    ["fr", "Demander une démonstration", "Bonjour, je souhaite une démonstration d'Ébène Suite."],
+    ["fr", "Demander une démo", "Bonjour, je souhaite une démonstration d'Ébène Suite."],
     ["en", "Request a demo", "Hello, I would like a demo of Ébène Suite."],
   ])("ouvre WhatsApp avec le message encodé en %s", async (langue, libelle, message) => {
     await i18n.changeLanguage(langue);
     monter();
-    const lien = screen.getByRole("link", { name: libelle });
-    expect(lien).toHaveAttribute("href", `https://wa.me/22892450840?text=${encodeURIComponent(message)}`);
-    expect(lien).toHaveAttribute("target", "_blank");
-    expect(lien).toHaveAttribute("rel", "noopener");
+    const demos = screen.getAllByRole("link", { name: libelle });
+    expect(demos).toHaveLength(3);
+    const contact = screen.getByRole("link", { name: /WhatsApp.*\+228 92 45 08 40/ });
+    for (const lien of [...demos, contact]) {
+      expect(lien).toHaveAttribute("href", `https://wa.me/22892450840?text=${encodeURIComponent(message)}`);
+      expect(lien).toHaveAttribute("target", "_blank");
+      expect(lien).toHaveAttribute("rel", "noopener");
+    }
   });
 
   it("dirige les deux liens de connexion vers #/auth", () => {
@@ -34,8 +44,30 @@ describe("Accueil", () => {
     liens.forEach((lien) => expect(lien).toHaveAttribute("href", "#/auth"));
   });
 
-  it.each(["fr", "en"])("présente l’application sans mentions commerciales en %s", async (langue) => {
+  it.each(["fr", "en"])("évite les mentions de tarifs et de conseil en %s", async (langue) => {
     await i18n.changeLanguage(langue);
-    expect(monter().container.textContent).not.toMatch(/\b(FCFA|prix|tarifs?|abonnements?|pricing|subscriptions?)\b/i);
+    expect(monter().container.textContent).not.toMatch(/\b(FCFA|prix|tarifs?|abonnements?|conseillers?|cabinet-conseil|pricing|subscriptions?|advis[eo]rs?)\b/i);
+  });
+
+  it("affiche les quatre taux de cotisation", () => {
+    monter();
+    const lignes = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+    expect(lignes.map((ligne) => within(ligne).getByRole("cell").textContent)).toEqual([
+      "4 %", "17,5 %", "5 %", "5 %",
+    ]);
+  });
+
+  it("fait défiler jusqu’aux modules sans changer la route", () => {
+    monter();
+    const cible = document.getElementById("modules");
+    if (!cible) throw new Error("Section modules introuvable");
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(cible, "scrollIntoView", { value: scrollIntoView });
+    const entete = screen.getByRole("banner");
+    fireEvent.click(within(entete).getByRole("button", { name: "Modules" }));
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth" });
+    expect(window.location.hash).toBe("#/");
+    expect(screen.getByTestId("route")).toHaveTextContent(/^\/$/);
   });
 });
