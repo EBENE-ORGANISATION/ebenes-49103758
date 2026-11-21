@@ -1,27 +1,49 @@
 import { ReactNode } from "react";
-import { Navigate } from "react-router-dom";
-import { useAuth, AppRole } from "@/hooks/useAuth";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth, AppRole, navigateurDejaConnecte } from "@/hooks/useAuth";
+import { platform } from "@/lib/platform";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+function retourConnexion(search: string, hash: string, routeSearch: string) {
+  return [search, hash.slice(1), routeSearch].some((query) => {
+    const params = new URLSearchParams(query);
+    return ["code", "token_hash", "error", "error_description", "access_token"].some((key) => params.has(key));
+  });
+}
+
 interface Props {
   children: ReactNode;
+  visiteur?: ReactNode;
   requireRoles?: AppRole[]; // OR-logic
 }
 
-export const ProtectedRoute = ({ children, requireRoles }: Props) => {
+export const ProtectedRoute = ({ children, requireRoles, visiteur }: Props) => {
   const { user, roles, loading } = useAuth();
+  const location = useLocation();
   const { t } = useTranslation();
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-primary" />
+        <Loader2 role="status" aria-label={t("accueil.chargement")} className="size-8 animate-spin text-primary" />
       </div>
     );
   }
 
-  if (!user) return <Navigate to="/auth" replace />;
+  if (!user) {
+    if (
+      visiteur != null &&
+      platform() === "web" &&
+      !window.matchMedia?.("(display-mode: standalone)").matches &&
+      location.pathname === "/" &&
+      !navigateurDejaConnecte() &&
+      !retourConnexion(window.location.search, window.location.hash, location.search)
+    ) {
+      return <>{visiteur}</>;
+    }
+    return <Navigate to="/auth" replace />;
+  }
 
   if (requireRoles && requireRoles.length > 0) {
     const ok = requireRoles.some((r) => roles.includes(r));

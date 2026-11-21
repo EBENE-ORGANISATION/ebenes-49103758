@@ -1,6 +1,202 @@
 import type { Translation } from "./fr";
 
 const en: Translation = {
+  accueil: {
+    titre: "Run your business under Togo’s rules.",
+    intro: "Ébène Suite brings invoicing, SYSCOHADA accounting, Togolese tax returns, inventory, fixed assets, personnel and payroll together in one application. Business owners, accountants, HR staff and accounting firms work with the same data, each with their own permissions.",
+    reperes: ["SYSCOHADA chart of accounts", "IRPP, CNSS, AMU, VAT, IS/IMF, business licence tax", "Multiple companies, one account", "Browser, Windows, Android"],
+    probleme: {
+      titre: "The problem it solves",
+      texte: "In many small and medium-sized businesses, invoices are kept in notebooks or Word files, payroll is managed in spreadsheets, and accountants re-enter all the data. Tax returns are filed at the last minute. Duplicate entries take time and increase the risk of mistakes. Ébène Suite lets you enter each piece of information once and reuse it wherever it’s needed.",
+      exemple: "Example of a sales invoice",
+      flux: ["The sales team creates the invoice", "then", "stock levels go down", "and", "a journal entry is created", "then", "VAT collected feeds into the return", "and", "the dashboard updates"],
+      resultat: "The invoice is entered once. The accountant finds it in the journal, the owner sees the month’s revenue, and the VAT return is already prepared.",
+    },
+    profils: {
+      titre: "Who it’s for",
+      texte: "Each user has a role in each company, with access and editing permissions limited to their responsibilities.",
+      items: [
+        {
+          titre: "Small business owners",
+          texte: "See cash flow, sales and deadlines every day. Approve important transactions.",
+        },
+        {
+          titre: "Accountants",
+          texte: "Work with existing entries and produce the trial balance, financial statements and tax reporting package without re-entering data.",
+        },
+        {
+          titre: "HR managers",
+          texte: "Manage personnel records, contracts and absences, and prepare payslips calculated under Togolese rules.",
+        },
+        {
+          titre: "Accounting firms",
+          texte: "Manage several client accounts with their team in a dedicated workspace, by invitation from the client.",
+        },
+        {
+          titre: "Employees",
+          texte: "View payslips and personal information in their own portal.",
+        },
+      ],
+    },
+    modules: {
+      titre: "What each module does",
+      texte: "The modules share data. A company can start with one module, such as invoicing or payroll, and add others later.",
+      items: [
+        {
+          titre: "Dashboard and cash flow",
+          pour: "For quick decisions",
+          points: ["Monthly revenue, expenses and profit or loss", "Cash on hand and cash movements", "Annual overview"],
+        },
+        {
+          titre: "Sales",
+          pour: "To sell and collect payments",
+          points: ["Turn quotes into invoices", "Professional invoices ready to send", "Automatically read a supplier invoice from a photo or PDF"],
+        },
+        {
+          titre: "SYSCOHADA accounting",
+          pour: "For accurate accounts",
+          points: ["Guided entry for non-accountants and expert entry for accountants", "Journal, general ledger and trial balance", "Balance sheet, income statement and tax reporting package generated from entries", "Financial years, closing and loans"],
+        },
+        {
+          titre: "Togolese taxes",
+          pour: "To file on time",
+          points: ["VAT, IS and IMF, business licence tax", "Calendar of deadlines and instalments", "Up-to-date rates with a history of changes"],
+        },
+        {
+          titre: "Inventory",
+          pour: "To see what’s in stock",
+          points: ["Incoming and outgoing stock and current quantities", "Stock updated by sales", "Stocktaking"],
+        },
+        {
+          titre: "Fixed assets",
+          pour: "To track equipment",
+          points: ["Company asset register", "Automatically calculated depreciation schedules"],
+        },
+        {
+          titre: "Personnel and payroll",
+          pour: "For accurate payroll",
+          points: ["Employee records and Excel import", "Contracts, absences, leave and overtime", "Payslips with IRPP, CNSS and AMU calculated", "Allowance calculations and payslip approval workflow"],
+        },
+        {
+          titre: "Employee portal",
+          pour: "To share payslips digitally",
+          points: ["Each employee can find their payslips", "Employees can only see their own data"],
+        },
+        {
+          titre: "Accounting firm workspace",
+          pour: "To work with your accountant",
+          points: ["Clients invite their accounting firm, which accepts the invitation", "The firm assigns accounts to team members", "Clients receive a weekly summary of completed work"],
+        },
+      ],
+    },
+    etapes: {
+      titre: "How it works",
+      texte: "Setup always follows the same steps. A small company can get started in half a day.",
+      items: [
+        {
+          titre: "Create the company",
+          texte: "Enter the company name, tax and social security identifiers, and business activities. One person can manage multiple companies and switch between them.",
+        },
+        {
+          titre: "Invite users",
+          texte: "Each person receives an invitation email and a role such as administrator, accountant, HR or employee. Permissions apply per company.",
+        },
+        {
+          titre: "Record daily activity",
+          texte: "Enter quotes, invoices, expenses, stock movements and absences. These records generate the accounting entries.",
+        },
+        {
+          titre: "Prepare payroll each month",
+          texte: "Payslips are calculated, submitted and approved before employees can access them in their portal.",
+        },
+        {
+          titre: "Track deadlines",
+          texte: "Email alerts remind you of upcoming deadlines. The dashboard shows how the company is doing.",
+        },
+        {
+          titre: "Close the financial year",
+          texte: "Generate the trial balance, balance sheet, income statement and tax reporting package from the year’s entries.",
+        },
+      ],
+    },
+    benefices: {
+      titre: "What you gain",
+      colonnes: ["Benefit", "What often happens today", "With Ébène Suite"],
+      lignes: [
+        ["Save time", "The same invoice is entered two or three times, at the point of sale, in a spreadsheet and by the accountant.", "Enter it once and reuse it in accounting, tax returns and the dashboard."],
+        ["Accurate payroll", "Spreadsheet formulas are copied from month to month and rates get overlooked.", "IRPP, CNSS and AMU are calculated under Togolese rules, with approval before payslips are shared."],
+        ["On-time tax returns", "Deadlines are discovered too late.", "A calendar tracks deadlines and email alerts remind you."],
+        ["A clear picture", "The owner waits for the financial statements to learn how the business performed.", "See sales, expenses and cash flow every day."],
+        ["Easier work with your accountant", "Loose documents, follow-up requests and duplicate entry.", "Your accounting firm works directly in your records and reports back every week."],
+        ["Keep control of your data", "Files are scattered across computers and USB drives.", "Data is centralised, exportable to Excel at any time and can be backed up to Google Drive."],
+      ],
+    },
+    securite: {
+      titre: "Security and privacy",
+      items: [
+        {
+          titre: "Company-level separation",
+          texte: "Users in one company cannot see another company’s data.",
+        },
+        {
+          titre: "Role-based permissions",
+          texte: "Employees only see their own records. Accountants can only access companies that invite them.",
+        },
+        {
+          titre: "Two-factor authentication",
+          texte: "Required for the most sensitive administrative operations.",
+        },
+        {
+          titre: "Audit trail",
+          texte: "Important actions, including those taken by the accounting firm, are recorded in a log.",
+        },
+        {
+          titre: "Backup and export",
+          texte: "Full Excel export and backup to Google Drive.",
+        },
+      ],
+    },
+    utilisation: {
+      titre: "Where to use it",
+      items: [
+        {
+          titre: "At the office",
+          texte: "In a browser or with the Windows app.",
+        },
+        {
+          titre: "In the field",
+          texte: "On the Android app, with a high-visibility display mode that’s easier to read in bright sunlight.",
+        },
+        {
+          titre: "In French or English",
+          texte: "Choose your language in the app.",
+        },
+        {
+          titre: "With an unstable connection",
+          texte: "A banner appears when you lose your connection and disappears when it returns.",
+        },
+      ],
+      android: "Download for Android",
+      windows: "Download for Windows",
+    },
+    limites: {
+      titre: "What to know today",
+      points: ["The app needs an internet connection to save entries.", "OTR-certified electronic invoicing is pending integration. We are following the rollout of the OTR system.", "Tax and social security calculations follow the rules in force. Confirm special cases with your accountant."],
+    },
+    contact: {
+      titre: "Contact",
+      demo: "Request a demo",
+      message: "Hello, I would like a demo of Ébène Suite.",
+      email: "Email",
+      copier: "Copy",
+      copie: "Email address copied.",
+      erreur: "Could not copy the email address.",
+    },
+    connexion: "Sign in",
+    chargement: "Loading",
+    marque: "Ébène Suite",
+    pied: "Business management software designed in Lomé for businesses and accounting firms in Togo.",
+  },
   tableau_cabinet: {
     titre: "Dashboard", mois: "Month", annee: "Year",
     dossier: "Client file", echeances: "Deadlines", pieces: "Items to process", avancement: "Progress",

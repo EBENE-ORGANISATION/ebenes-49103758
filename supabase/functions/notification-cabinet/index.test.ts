@@ -93,7 +93,7 @@ describe('notification cabinet sans réseau', () => {
     lignes.profiles = [{ user_id: 'admin', email: 'admin@exemple.invalid' }, { user_id: 'membre', email: 'membre@exemple.invalid' }]
     expect(await (await traiter(requete())).json()).toEqual({ ok: true, envoyes: 1, echecs: 0 })
     expect(simulation.invoke.mock.calls[0][1].body.recipientEmail).toBe('admin@exemple.invalid')
-    expect(simulation.invoke.mock.calls[0][1].body.templateData.lien).toBe('https://exemple.invalid/admin/societe')
+    expect(simulation.invoke.mock.calls[0][1].body.templateData.lien).toBe('https://exemple.invalid/#/admin/societe')
   })
   it('déduplique les adresses, ignore les absentes et conserve le premier public', async () => {
     lignes.user_roles = [{ user_id: 'super', role: 'super_admin' }, { user_id: 'general', role: 'admin_general' }]
@@ -105,7 +105,7 @@ describe('notification cabinet sans réseau', () => {
     expect(await (await traiter(requete('actif', 'depart_demande'))).json()).toEqual({ ok: true, envoyes: 1, echecs: 0 })
     expect(simulation.invoke).toHaveBeenCalledTimes(1)
     const envoi = simulation.invoke.mock.calls[0][1].body
-    expect(envoi.templateData).toEqual({ evenement: 'depart_demande', cabinet: 'Cabinet Exemple', societe: 'Société Exemple', lien: 'https://exemple.invalid/super-admin', motif: 'Motif de test' })
+    expect(envoi.templateData).toEqual({ evenement: 'depart_demande', cabinet: 'Cabinet Exemple', societe: 'Société Exemple', lien: 'https://exemple.invalid/#/super-admin', motif: 'Motif de test' })
     expect(envoi.idempotencyKey).toMatch(new RegExp(`^cabinet-${dossier}-depart_demande-\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}-commun@exemple.invalid$`))
     expect(lectures.find(lecture => lecture.table === 'profiles')?.filtres[0][1]).toBe('user_id')
   })

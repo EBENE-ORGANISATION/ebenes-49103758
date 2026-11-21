@@ -67,7 +67,7 @@ Deno.serve(async (requete) => {
                 body: {
                   templateName: 'cabinet-recap', recipientEmail: email,
                   idempotencyKey: `recap-${dossier.id}-${fin}-${email}`,
-                  templateData: { ...recap, lien: `${site}/` },
+                  templateData: { ...recap, lien: `${site}/#/auth` },
                 },
               })
               if (erreurEnvoi || envoi?.success === false) throw new Error('Envoi refusé')

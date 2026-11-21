@@ -60,7 +60,7 @@ describe('envoi du récapitulatif', () => {
     expect(simulation.invoke).toHaveBeenCalledWith('send-transactional-email', { body: {
       templateName: 'cabinet-recap', recipientEmail: 'client@exemple.invalid',
       idempotencyKey: expect.stringMatching(/^recap-dossier-.*-client@exemple\.invalid$/),
-      templateData: { ...recap, lien: 'https://exemple.invalid/' },
+      templateData: { ...recap, lien: 'https://exemple.invalid/#/auth' },
     } })
   })
 })

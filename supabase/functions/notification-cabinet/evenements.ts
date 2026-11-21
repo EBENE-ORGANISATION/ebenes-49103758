@@ -20,6 +20,6 @@ export function destinataires(e: Evenement): Public[] {
 }
 
 export function lienPour(publicVise: Public, site: string): string {
-  const chemins = { responsables: '/cabinet', admins_client: '/admin/societe', super_admins: '/super-admin' }
+  const chemins = { responsables: '/#/cabinet', admins_client: '/#/admin/societe', super_admins: '/#/super-admin' }
   return `${site}${chemins[publicVise]}`
 }

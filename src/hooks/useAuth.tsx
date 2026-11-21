@@ -21,6 +21,24 @@ import { prendreRetourRecuperation } from "@/lib/recuperationMotDePasse";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 const INACTIVITY_WARN_MS    = 25 * 60 * 1000; // avertissement à 25 min
 
+const DEJA_CONNECTE = "ebene:deja-connecte";
+
+export function navigateurDejaConnecte(): boolean {
+  try {
+    return localStorage.getItem(DEJA_CONNECTE) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function memoriserConnexion() {
+  try {
+    localStorage.setItem(DEJA_CONNECTE, "1");
+  } catch {
+    // Le stockage peut être indisponible dans ce navigateur.
+  }
+}
+
 export type AppRole =
   | "admin"
   | "chef_compta"
@@ -220,6 +238,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { data: sub } = supabase.auth.onAuthStateChange((evt, sess) => {
       // Lien « Mot de passe oublié » : session ouverte, il reste à choisir le nouveau mot de passe
       if (evt === "PASSWORD_RECOVERY") setRecuperationMotDePasse(true);
+      if (sess) memoriserConnexion();
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {
@@ -248,6 +267,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     supabase.auth.getSession().then(({ data: { session: sess } }) => {
+      if (sess) memoriserConnexion();
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {

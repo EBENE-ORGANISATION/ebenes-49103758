@@ -12,6 +12,8 @@ export const SUPPORTED_LANGS = [
 
 export type LangCode = (typeof SUPPORTED_LANGS)[number]["code"];
 
+i18n.on("languageChanged", (langue) => { document.documentElement.lang = langue; });
+
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)

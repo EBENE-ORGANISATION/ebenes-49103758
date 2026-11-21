@@ -455,7 +455,7 @@ async function envoyerInvitation(
   cle: string,
 ): Promise<boolean> {
   try {
-    let lienUrl = `${SITE}/`;
+    let lienUrl = `${SITE}/#/auth`;
     if (!compte.existait) {
       const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
       const jeton = data?.properties?.hashed_token;

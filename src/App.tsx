@@ -8,6 +8,7 @@ import Index from "./pages/Index.tsx";
 import Auth from "./pages/Auth.tsx";
 
 // Pages secondaires : chargées seulement quand on y navigue
+const Accueil = lazy(() => import("./pages/Accueil.tsx"));
 const Cabinet = lazy(() => import("./pages/Cabinet.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const AdminUsers = lazy(() => import("./pages/AdminUsers.tsx"));
@@ -58,7 +59,7 @@ const App = () => (
             <Route
               path="/"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute visiteur={<Accueil />}>
                   <Index />
                 </ProtectedRoute>
               }

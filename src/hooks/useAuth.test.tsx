@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AuthProvider, useAuth } from "./useAuth";
+import { AuthProvider, navigateurDejaConnecte, useAuth } from "./useAuth";
 import { usePeutValider } from "./usePeutValider";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import type { DossierCabinet } from "@/lib/cabinetOps";
 
-const simulation = vi.hoisted(() => ({ roles: ["admin"], directs: ["DIRECT"], dossiers: [] as DossierCabinet[], erreur: false }));
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+
+const simulation = vi.hoisted(() => ({ roles: ["admin"], directs: ["DIRECT"], dossiers: [] as DossierCabinet[], erreur: false, sessionInitiale: true, authChange: undefined as ((event: AuthChangeEvent, session: Session | null) => void) | undefined }));
 vi.mock("@/lib/cabinetOps", () => ({ cabinetOps: { mesDossiers: vi.fn(async () => {
   if (simulation.erreur) throw new Error("Réseau indisponible");
   return simulation.dossiers;
@@ -21,8 +23,11 @@ vi.mock("@/integrations/supabase/client", () => {
       return chaine;
     },
     auth: {
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
-      getSession: async () => ({ data: { session: { user: utilisateur } } }),
+      onAuthStateChange: (callback: typeof simulation.authChange) => {
+        simulation.authChange = callback;
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      },
+      getSession: async () => ({ data: { session: simulation.sessionInitiale ? { user: utilisateur } : null } }),
       getUser: async () => ({ data: { user: utilisateur } }),
       mfa: { listFactors: async () => ({ data: {} }), getAuthenticatorAssuranceLevel: async () => ({ data: {} }) },
     },
@@ -49,7 +54,32 @@ function monter() {
 }
 const droits = () => JSON.parse(screen.getByTestId("droits").textContent!);
 beforeEach(() => { simulation.roles = ["admin"]; simulation.directs = ["DIRECT"]; simulation.erreur = false; simulation.dossiers = [dossier("A", "tenue_complete"), dossier("B", "lecture")]; });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  simulation.sessionInitiale = true;
+  simulation.authChange = undefined;
+  localStorage.removeItem("ebene:deja-connecte");
+});
+
+it("mémorise une session reçue sans garde et conserve le repère après la déconnexion", async () => {
+  simulation.sessionInitiale = false;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () => {
+    render(<QueryClientProvider client={client}><MemoryRouter><AuthProvider><span>Témoin</span></AuthProvider></MemoryRouter></QueryClientProvider>);
+  });
+  expect(navigateurDejaConnecte()).toBe(false);
+
+  await act(async () => {
+    simulation.authChange?.("SIGNED_IN", { user: { id: "membre" } } as Session);
+  });
+  expect(localStorage.getItem("ebene:deja-connecte")).toBe("1");
+  expect(navigateurDejaConnecte()).toBe(true);
+
+  await act(async () => {
+    simulation.authChange?.("SIGNED_OUT", null);
+  });
+  expect(navigateurDejaConnecte()).toBe(true);
+});
 describe("droits du dossier ouvert", () => {
   it("suit A puis B sans reprendre le rôle global administrateur", async () => {
     monter();

@@ -25,8 +25,8 @@ describe('événements du lien cabinet', () => {
     expect(destinataires('depart_demande')).toEqual(['super_admins', 'responsables', 'admins_client'])
   })
   it('ouvre l’espace du public concerné', () => {
-    expect(lienPour('responsables', 'https://exemple.invalid')).toBe('https://exemple.invalid/cabinet')
-    expect(lienPour('admins_client', 'https://exemple.invalid')).toBe('https://exemple.invalid/admin/societe')
-    expect(lienPour('super_admins', 'https://exemple.invalid')).toBe('https://exemple.invalid/super-admin')
+    expect(lienPour('responsables', 'https://exemple.invalid')).toBe('https://exemple.invalid/#/cabinet')
+    expect(lienPour('admins_client', 'https://exemple.invalid')).toBe('https://exemple.invalid/#/admin/societe')
+    expect(lienPour('super_admins', 'https://exemple.invalid')).toBe('https://exemple.invalid/#/super-admin')
   })
 })
