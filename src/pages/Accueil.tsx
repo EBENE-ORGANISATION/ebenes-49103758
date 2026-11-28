@@ -7,6 +7,7 @@ import type fr from "@/i18n/locales/fr";
 
 const WHATSAPP = "22892450840";
 const EMAIL = "ebnservicess@gmail.com";
+const SITE = "https://ebnservicess.com";
 const PHONE = "+228 92 45 08 40";
 
 type Contenu = typeof fr.accueil;
@@ -268,7 +269,11 @@ export default function Accueil() {
             </div>
             <Navigation liens={a.navigation} libelle={a.navigationPied} className="flex flex-wrap gap-x-5 gap-y-1" />
           </div>
-          <p className="mt-6 text-xs">{a.droits}</p>
+          <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <span>{a.droits}</span>
+            <a href={`${SITE}/confidentialite`} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">{t("auth_page.confidentialite")}</a>
+            <a href={`${SITE}/cgu`} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">{t("auth_page.cgu")}</a>
+          </p>
         </div>
       </footer>
     </div>

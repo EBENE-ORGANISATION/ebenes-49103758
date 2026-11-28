@@ -1093,6 +1093,8 @@ const fr = {
     signing_in: "Connexion...",
     signin: "Se connecter",
     accounts_admin_note: "Les comptes sont créés par l'administrateur. Contactez-le pour obtenir un accès.",
+    confidentialite: "Politique de confidentialité",
+    cgu: "Conditions d'utilisation",
     err_signin: "Connexion impossible : {{msg}}",
     welcome: "Bienvenue !",
     err_google: "Connexion Google impossible : {{msg}}",

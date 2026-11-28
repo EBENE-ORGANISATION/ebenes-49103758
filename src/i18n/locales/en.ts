@@ -1085,6 +1085,8 @@ const en: Translation = {
     signing_in: "Signing in...",
     signin: "Sign in",
     accounts_admin_note: "Accounts are created by the administrator. Contact them to get access.",
+    confidentialite: "Privacy policy (French)",
+    cgu: "Terms of use (French)",
     err_signin: "Sign in failed: {{msg}}",
     welcome: "Welcome!",
     err_google: "Google sign in failed: {{msg}}",

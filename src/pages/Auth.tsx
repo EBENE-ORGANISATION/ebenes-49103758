@@ -200,6 +200,10 @@ const Auth = () => {
         </form>
 
         <p className="text-xs text-center text-muted-foreground mt-6">{t("auth_page.accounts_admin_note")}</p>
+        <p className="mt-3 flex justify-center gap-4 text-xs">
+          <a href="https://ebnservicess.com/confidentialite" target="_blank" rel="noopener" className="text-primary hover:underline">{t("auth_page.confidentialite")}</a>
+          <a href="https://ebnservicess.com/cgu" target="_blank" rel="noopener" className="text-primary hover:underline">{t("auth_page.cgu")}</a>
+        </p>
 
       </Card>
     </div>
