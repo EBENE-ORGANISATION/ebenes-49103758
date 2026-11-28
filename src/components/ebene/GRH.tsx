@@ -198,7 +198,7 @@ export const GRH = ({
       const payload = data as {
         ok?: boolean;
         user_id?: string;
-        temp_password?: string;
+        email_envoye?: boolean;
         already_existed?: boolean;
         error?: string;
       };
@@ -215,14 +215,10 @@ export const GRH = ({
         toast.success(
           `Compte existant trouvé pour ${e.email}. Lié à la fiche.`
         );
+      } else if (payload.email_envoye === false) {
+        toast.warning(`Compte portail créé pour ${e.nom}, mais l'e-mail d'activation n'est pas parti. L'employé peut utiliser « Mot de passe oublié » avec ${e.email}.`);
       } else {
-        // Affiche le mot de passe temporaire dans une alerte (à transmettre à l'employé)
-        window.alert(
-          `✅ Compte portail créé pour ${e.nom}\n\n` +
-            `Email : ${e.email}\n` +
-            `Mot de passe temporaire : ${payload.temp_password}\n\n` +
-            `⚠️ Transmets ce mot de passe à l'employé. Il pourra le changer après sa première connexion.`
-        );
+        toast.success(`Compte portail créé pour ${e.nom} : lien d'activation envoyé à ${e.email}.`);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erreur inconnue";

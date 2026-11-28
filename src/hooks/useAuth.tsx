@@ -23,6 +23,16 @@ const INACTIVITY_WARN_MS    = 25 * 60 * 1000; // avertissement à 25 min
 
 const DEJA_CONNECTE = "ebene:deja-connecte";
 
+async function viderCachesNavigateur() {
+  if (typeof caches === "undefined") return;
+  try {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith("ebene-")).map((key) => caches.delete(key)));
+  } catch {
+    // La purge ne doit pas bloquer la déconnexion.
+  }
+}
+
 export function navigateurDejaConnecte(): boolean {
   try {
     return localStorage.getItem(DEJA_CONNECTE) === "1";
@@ -236,6 +246,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((evt, sess) => {
+      if (evt === "SIGNED_OUT") void viderCachesNavigateur();
       // Lien « Mot de passe oublié » : session ouverte, il reste à choisir le nouveau mot de passe
       if (evt === "PASSWORD_RECOVERY") setRecuperationMotDePasse(true);
       if (sess) memoriserConnexion();
@@ -251,7 +262,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           void fetchMfa();
         }, 0);
         // Verification appareil après login (couvre OAuth Google et email/password)
-        if (evt === "SIGNED_IN") {
+        if (evt === "SIGNED_IN" || evt === "PASSWORD_RECOVERY") {
           setTimeout(() => { void checkDevice(); }, 0);
         }
       } else {

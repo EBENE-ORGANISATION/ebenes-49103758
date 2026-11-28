@@ -11,6 +11,7 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SITE = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://ebnservicess.com").replace(/\/+$/, "");
 
 type AppRole =
   | "admin"
@@ -277,7 +278,7 @@ Deno.serve(async (req: Request) => {
 
       case "create_employe_account": {
         // Crée un compte 'employe' (portail self-service) à partir d'un email.
-        // Retourne user_id + mot de passe temporaire pour l'admin/RH.
+        // Envoie un lien d'activation pour un nouveau compte.
         if (!body.email) return json({ error: "Email requis" }, 400);
         const email = body.email.trim().toLowerCase();
 
@@ -318,67 +319,82 @@ Deno.serve(async (req: Request) => {
           });
         }
 
-        // Mot de passe temporaire à 14 caractères (générateur cryptographique)
-        const tempPassword = motDePasseTemporaire();
-
+        const nom = body.employe_nom || body.nom;
         const { data: created, error } = await admin.auth.admin.createUser({
           email,
-          password: tempPassword,
           email_confirm: true,
-          user_metadata: { nom: body.employe_nom || body.nom || "" },
+          user_metadata: { nom: nom || "" },
         });
         if (error) return json({ error: error.message }, 400);
         const newUserId = created.user!.id;
 
-        // Attribuer le rôle 'employe' uniquement
-        await admin.from("user_roles").insert([{ user_id: newUserId, role: "employe" }]);
-        if (body.employe_nom || body.nom) {
-          await admin
+        let table = "user_roles";
+        try {
+          const { error: roleError } = await admin.from("user_roles").insert([{ user_id: newUserId, role: "employe" }]);
+          if (roleError) throw roleError;
+
+          table = "profiles";
+          const { data: profiles, error: profileError } = await admin
             .from("profiles")
-            .update({ nom: body.employe_nom || body.nom })
-            .eq("user_id", newUserId);
-        }
-        // Rattacher à la société cible
-        if (targetSocieteId) {
-          await admin.from("user_societes").upsert(
-            { user_id: newUserId, societe_id: targetSocieteId, created_by: callerId },
-            { onConflict: "user_id,societe_id", ignoreDuplicates: true },
-          );
+            .update({ must_change_password: true, ...(nom ? { nom } : {}) })
+            .eq("user_id", newUserId)
+            .select("user_id");
+          if (profileError) throw profileError;
+          if (!profiles?.length) throw new Error("Aucun profil mis à jour");
+
+          if (targetSocieteId) {
+            table = "user_societes";
+            const { error: societeError } = await admin.from("user_societes").upsert(
+              { user_id: newUserId, societe_id: targetSocieteId, created_by: callerId },
+              { onConflict: "user_id,societe_id", ignoreDuplicates: true },
+            );
+            if (societeError) throw societeError;
+          }
+        } catch (err) {
+          console.error("create_employe_account : écriture échouée", { table, newUserId, targetSocieteId, err });
+          try {
+            const { error: deleteError } = await admin.auth.admin.deleteUser(newUserId);
+            if (deleteError) throw deleteError;
+          } catch (deleteError) {
+            console.error("create_employe_account : suppression échouée", newUserId, deleteError);
+            return json({ error: "Compte incomplet : à supprimer dans la liste des utilisateurs" }, 500);
+          }
+          return json({ error: "Création du compte impossible, réessayez." }, 500);
         }
 
-        // Envoyer l'email d'invitation via Resend
-        const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-        if (RESEND_API_KEY) {
-          const nomDisplay = body.employe_nom || body.nom || email;
-          const emailBody = {
-            from: "EBENE Services <noreply@ebnservicess.com>",
-            to: [email],
-            subject: "Votre accès au Portail Employé — EBENE Services",
-            html: `
-              <div style="font-family:sans-serif;max-width:520px;margin:auto">
-                <h2 style="color:#1a1a1a">Bienvenue sur votre Portail Employé</h2>
-                <p>Bonjour <strong>${escapeHtml(nomDisplay)}</strong>,</p>
-                <p>Votre accès au portail self-service EBENE a été créé. Vous pouvez maintenant
-                   consulter vos bulletins de paie, suivre vos congés et échanger avec
-                   l'administration.</p>
-                <div style="background:#f5f5f5;border-radius:8px;padding:16px;margin:16px 0">
-                  <p style="margin:0 0 6px"><strong>Email :</strong> ${escapeHtml(email)}</p>
-                  <p style="margin:0"><strong>Mot de passe temporaire :</strong>
-                    <span style="font-family:monospace;font-size:1.1em">${tempPassword}</span>
+        let email_envoye = false;
+        try {
+          const { data, error: linkError } = await admin.auth.admin.generateLink({ type: "recovery", email });
+          const jeton = data?.properties?.hashed_token;
+          const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+          if (linkError || !jeton || !RESEND_API_KEY) {
+            console.error("create_employe_account : invitation indisponible", newUserId,
+              linkError || !jeton ? "Lien d'activation indisponible" : "RESEND_API_KEY absente");
+          } else {
+            const lien = `${SITE}/?token_hash=${encodeURIComponent(jeton)}&type=recovery`;
+            const emailBody = {
+              from: "EBENE Services <noreply@ebnservicess.com>",
+              to: [email],
+              subject: "Votre accès au Portail Employé — EBENE Services",
+              html: `
+                <div style="font-family:sans-serif;max-width:520px;margin:auto">
+                  <h2 style="color:#1a1a1a">Bienvenue sur votre Portail Employé</h2>
+                  <p>Bonjour <strong>${escapeHtml(nom || email)}</strong>,</p>
+                  <p>Votre accès au portail self-service EBENE a été créé. Vous pouvez maintenant
+                     consulter vos bulletins de paie, suivre vos congés et échanger avec
+                     l'administration.</p>
+                  <p><a href="${escapeHtml(lien)}" style="display:inline-block;background:#1a1a1a;color:#fff;border-radius:8px;padding:12px 16px;text-decoration:none">Activer mon accès</a></p>
+                  <p style="font-size:.9em">
+                    Ce lien est personnel, à usage unique et valable peu de temps. Vous y choisirez votre mot de passe. S'il a expiré, utilisez « Mot de passe oublié » sur la page de connexion avec cette adresse.
+                  </p>
+                  <p style="color:#666;font-size:.85em;margin-top:24px">
+                    Cet email a été envoyé automatiquement par EBENE Business Suite.
+                    Si vous n'attendiez pas ce message, ignorez-le.
                   </p>
                 </div>
-                <p style="color:#e53e3e;font-size:.9em">
-                  Veuillez changer ce mot de passe dès votre première connexion.
-                </p>
-                <p style="color:#666;font-size:.85em;margin-top:24px">
-                  Cet email a été envoyé automatiquement par EBENE Business Suite.
-                  Si vous n'attendiez pas ce message, ignorez-le.
-                </p>
-              </div>
-            `,
-          };
-          try {
-            await fetch("https://api.resend.com/emails", {
+              `,
+            };
+            const res = await fetch("https://api.resend.com/emails", {
               method: "POST",
               headers: {
                 Authorization: `Bearer ${RESEND_API_KEY}`,
@@ -386,17 +402,14 @@ Deno.serve(async (req: Request) => {
               },
               body: JSON.stringify(emailBody),
             });
-          } catch (_) {
-            // L'envoi email ne doit pas bloquer la création du compte
+            email_envoye = res.ok;
+            if (!res.ok) console.error("create_employe_account : Resend", newUserId, res.status);
           }
+        } catch (err) {
+          console.error("create_employe_account : invitation échouée", newUserId, err);
         }
 
-        return json({
-          ok: true,
-          user_id: newUserId,
-          temp_password: tempPassword,
-          already_existed: false,
-        });
+        return json({ ok: true, user_id: newUserId, already_existed: false, email_envoye });
       }
 
       case "send_device_otp": {
@@ -569,15 +582,6 @@ Deno.serve(async (req: Request) => {
 
 function escapeHtml(v: string): string {
   return v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-}
-
-function motDePasseTemporaire(): string {
-  const pick = (alphabet: string, n: number) =>
-    Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => alphabet[b % alphabet.length]).join("");
-  // Garantit majuscule, minuscule, chiffre et caractère spécial (règles de l'écran)
-  return pick("ABCDEFGHJKLMNPQRSTUVWXYZ", 1) + pick("abcdefghijkmnopqrstuvwxyz", 1)
-    + pick("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", 10)
-    + pick("23456789", 1) + pick("!@#$%*?", 1);
 }
 
 function json(payload: unknown, status = 200) {

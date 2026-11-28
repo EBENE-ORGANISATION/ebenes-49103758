@@ -1167,13 +1167,20 @@ export const useEbeneStoreRemote = (
                 },
               })
               .then(({ data, error }) => {
-                if (!error && data?.ok && data.user_id) {
+                if (error || data?.error) {
+                  toast.error(`Compte portail non créé : ${data?.error ?? messageErreur(error, "Erreur inconnue")}`);
+                  return;
+                }
+                if (data?.ok && data.email_envoye === false) {
+                  toast.warning(`Compte portail créé pour ${e.nom}, mais l'e-mail d'activation n'est pas parti. L'employé peut utiliser « Mot de passe oublié » avec ${e.email}.`);
+                }
+                if (data?.ok && data.user_id) {
                   void tqEmployes.updateEmploye(saved.id, {
                     userId: data.user_id as string,
                   });
                 }
               })
-              .catch(() => undefined);
+              .catch((err) => toast.error(`Compte portail non créé : ${messageErreur(err, "Erreur inconnue")}`));
           }
           markSignificantWrite();
         })

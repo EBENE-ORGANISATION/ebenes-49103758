@@ -15,7 +15,7 @@ export interface PortailMessage {
 interface InviteResult {
   ok: boolean;
   user_id: string;
-  temp_password?: string;
+  email_envoye?: boolean;
   already_existed?: boolean;
   error?: string;
 }

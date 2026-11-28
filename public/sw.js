@@ -1,7 +1,7 @@
 /* EBENE SERVICES — Service Worker
  * - Cache-first pour les assets statiques
- * - Network-first pour les appels Supabase REST
- * - Bypass complet pour Auth Supabase / OAuth Google / Drive API
+ * - Network-first pour les navigations sans paramètres de requête
+ * - Bypass complet pour Supabase / OAuth Google / Drive API
  * - NE FAIT RIEN si l'app tourne dans Capacitor (window.Capacitor)
  *   NB: dans un SW, "self" est un ServiceWorkerGlobalScope et n'a pas
  *   accès à window.Capacitor. On délègue donc la décision au client :
@@ -10,7 +10,7 @@
  *   et on s'abstient.
  */
 
-const CACHE_VERSION = "ebene-v1";
+const CACHE_VERSION = "ebene-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -39,7 +39,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((k) => !k.startsWith(CACHE_VERSION))
+          .filter((k) => k.startsWith("ebene-") && !k.startsWith(CACHE_VERSION))
           .map((k) => caches.delete(k))
       );
       await self.clients.claim();
@@ -54,6 +54,7 @@ function isStaticAsset(url) {
 function shouldBypass(url) {
   // Bypass schemes non-http (capacitor://, file://, chrome-extension://...)
   if (url.protocol !== "http:" && url.protocol !== "https:") return true;
+  if (url.hostname.endsWith(".supabase.co") || url.hostname.endsWith(".supabase.in")) return true;
 
   if (BYPASS_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith("." + h))) {
     return true;
@@ -62,14 +63,6 @@ function shouldBypass(url) {
     return true;
   }
   return false;
-}
-
-function isSupabaseRest(url) {
-  // Supabase REST: *.supabase.co/rest/v1/* ou *.supabase.co/storage/v1/*
-  return (
-    url.hostname.endsWith(".supabase.co") &&
-    (url.pathname.startsWith("/rest/v1/") || url.pathname.startsWith("/storage/v1/"))
-  );
 }
 
 self.addEventListener("fetch", (event) => {
@@ -88,11 +81,8 @@ self.addEventListener("fetch", (event) => {
   // Capacitor / scheme non-web → ne rien faire
   if (shouldBypass(url)) return;
 
-  // Network-first pour Supabase REST/Storage
-  if (isSupabaseRest(url)) {
-    event.respondWith(networkFirst(req));
-    return;
-  }
+  // Un token de récupération ne doit jamais être mis en cache.
+  if (req.mode === "navigate" && url.search) return;
 
   // Cache-first pour assets statiques (même origine ou Google Fonts)
   const sameOrigin = url.origin === self.location.origin;

@@ -50,13 +50,10 @@ export const PortailAdminView = () => {
     if (res?.ok) {
       if (res.already_existed) {
         toast.info(`${e.nom} : compte existant — lié à la fiche.`);
+      } else if (res.email_envoye === false) {
+        toast.warning(`Compte portail créé pour ${e.nom}, mais l'e-mail d'activation n'est pas parti. L'employé peut utiliser « Mot de passe oublié » avec ${e.email}.`);
       } else {
         toast.success(`Invitation envoyée à ${e.email}`);
-        if (res.temp_password) {
-          toast.info(`Mot de passe temporaire : ${res.temp_password}`, {
-            duration: 12000,
-          });
-        }
       }
       store.updateEmploye(e.id, { userId: res.user_id });
     } else {

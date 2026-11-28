@@ -8,6 +8,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import type { DossierCabinet } from "@/lib/cabinetOps";
 
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
 
 const simulation = vi.hoisted(() => ({ roles: ["admin"], directs: ["DIRECT"], dossiers: [] as DossierCabinet[], erreur: false, sessionInitiale: true, authChange: undefined as ((event: AuthChangeEvent, session: Session | null) => void) | undefined }));
 vi.mock("@/lib/cabinetOps", () => ({ cabinetOps: { mesDossiers: vi.fn(async () => {
@@ -56,6 +57,8 @@ const droits = () => JSON.parse(screen.getByTestId("droits").textContent!);
 beforeEach(() => { simulation.roles = ["admin"]; simulation.directs = ["DIRECT"]; simulation.erreur = false; simulation.dossiers = [dossier("A", "tenue_complete"), dossier("B", "lecture")]; });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   simulation.sessionInitiale = true;
   simulation.authChange = undefined;
   localStorage.removeItem("ebene:deja-connecte");
@@ -80,6 +83,31 @@ it("mémorise une session reçue sans garde et conserve le repère après la dé
   });
   expect(navigateurDejaConnecte()).toBe(true);
 });
+it("supprime uniquement les caches Ébène à la déconnexion", async () => {
+  const supprimer = vi.fn(async () => true);
+  vi.stubGlobal("caches", {
+    keys: async () => ["ebene-v2-static", "ebene-v2-runtime", "autre-cache"],
+    delete: supprimer,
+  });
+  await act(async () => { monter(); });
+  await act(async () => { simulation.authChange?.("SIGNED_OUT", null); });
+  expect(supprimer).toHaveBeenCalledTimes(2);
+  expect(supprimer).toHaveBeenCalledWith("ebene-v2-static");
+  expect(supprimer).toHaveBeenCalledWith("ebene-v2-runtime");
+  expect(supprimer).not.toHaveBeenCalledWith("autre-cache");
+});
+
+it("vérifie l'appareil à l'ouverture d'une session de récupération", async () => {
+  const invoke = vi.spyOn(supabase.functions, "invoke");
+  await act(async () => { monter(); });
+  await act(async () => {
+    simulation.authChange?.("PASSWORD_RECOVERY", { user: { id: "membre" } } as Session);
+  });
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("check-login-device", {
+    body: { device_id: expect.any(String) },
+  }));
+});
+
 describe("droits du dossier ouvert", () => {
   it("suit A puis B sans reprendre le rôle global administrateur", async () => {
     monter();
