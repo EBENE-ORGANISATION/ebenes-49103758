@@ -1,6 +1,17 @@
 import type { Translation } from "./fr";
 
 const en: Translation = {
+  acceptation_cgu: {
+    titre: "Terms of use",
+    introduction: "Please read the terms of use and the privacy policy before continuing.",
+    conditions: "Terms of use",
+    confidentialite: "Privacy policy",
+    confirmation: "I accept the terms of use and acknowledge that I have read the privacy policy.",
+    accepter: "Accept and continue",
+    deconnexion: "Sign out",
+    mise_a_jour: "The terms have been updated. Please read them again.",
+    erreur: "We couldn't save your acceptance. Please try again.",
+  },
   accueil: {
     surtitre: "Business management software · Lomé, Togo",
     titre: "HR, payroll, SYSCOHADA accounting and Togolese taxes in one place.",

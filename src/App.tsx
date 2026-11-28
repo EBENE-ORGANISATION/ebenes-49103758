@@ -24,6 +24,7 @@ import { SuperAdminRoute } from "@/components/SuperAdminRoute";
 import { ForceChangePasswordGate } from "@/components/auth/ForceChangePasswordGate";
 import { MfaGate } from "@/components/auth/MfaGate";
 import { MfaEnrollRequiredGate } from "@/components/auth/MfaEnrollRequiredGate";
+import { AcceptationCguGate } from "@/components/auth/AcceptationCguGate";
 import { AndroidUpdateChecker } from "@/components/AndroidUpdateChecker";
 
 const queryClient = new QueryClient();
@@ -50,6 +51,7 @@ const App = () => (
           <ForceChangePasswordGate />
           <MfaGate />
           <MfaEnrollRequiredGate />
+          <AcceptationCguGate />
           <AndroidUpdateChecker />
           <Suspense fallback={null}>
           <Routes>

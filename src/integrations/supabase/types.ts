@@ -516,6 +516,17 @@ export type Database = {
           },
         ]
       }
+      cgu_acceptations: {
+        Row: {
+          accepte_le: string
+          user_agent: string | null
+          user_id: string
+          version: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       cross_service_grants: {
         Row: {
           created_at: string
@@ -2411,6 +2422,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accepter_cgu: {
+        Args: { _version: string; _user_agent?: string }
+        Returns: undefined
+      }
+      statut_cgu: {
+        Args: never
+        Returns: { version_courante: string; acceptee: boolean }[]
+      }
+      version_cgu: { Args: never; Returns: string }
       audit_noms_cabinet: {
         Args: { _societe: string }
         Returns: { cabinet_id: string; cabinet_nom: string; user_id: string | null; auteur_nom: string | null }[]

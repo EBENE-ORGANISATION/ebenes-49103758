@@ -1,4 +1,15 @@
 const fr = {
+  acceptation_cgu: {
+    titre: "Conditions d’utilisation",
+    introduction: "Veuillez lire les conditions générales d’utilisation et la politique de confidentialité avant de continuer.",
+    conditions: "Conditions générales d’utilisation",
+    confidentialite: "Politique de confidentialité",
+    confirmation: "J’accepte les conditions générales d’utilisation et je reconnais avoir pris connaissance de la politique de confidentialité.",
+    accepter: "Accepter et continuer",
+    deconnexion: "Se déconnecter",
+    mise_a_jour: "Les conditions ont été mises à jour : merci de les relire.",
+    erreur: "Impossible d’enregistrer votre acceptation. Veuillez réessayer.",
+  },
   accueil: {
     surtitre: "Logiciel de gestion · Lomé, Togo",
     titre: "RH, paie, comptabilité SYSCOHADA et fiscalité togolaise, au même endroit.",

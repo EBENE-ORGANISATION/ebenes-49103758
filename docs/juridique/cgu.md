@@ -19,7 +19,7 @@ Hébergement : le site est hébergé par Cloudflare, Inc., 101 Townsend Street, 
 
 ## 3. Acceptation
 
-Les CGU et la Politique de confidentialité sont accessibles à tout moment sur ebnservicess.com et peuvent être téléchargées. Le Client les accepte lors de la souscription ; chaque Utilisateur les accepte en utilisant son compte. Le Client s'engage à les porter à la connaissance des personnes à qui il ouvre un accès.
+Les CGU et la Politique de confidentialité sont accessibles à tout moment sur ebnservicess.com et peuvent être téléchargées. Le Client les accepte lors de la souscription. Chaque Utilisateur les accepte dans l'application, à sa première connexion puis à chaque nouvelle version importante, en cochant une case ; la version acceptée, la date et l'heure sont conservées. Chaque version reste consultable à l'adresse ebnservicess.com/juridique/<date de version>. Le Client s'engage à les porter à la connaissance des personnes à qui il ouvre un accès.
 
 Les conditions commerciales (prix, durée, paiement, assistance) font l'objet d'une offre ou d'un contrat distinct conclu entre le Client et l'Éditeur. En cas de contradiction, ce contrat l'emporte sur les CGU.
 

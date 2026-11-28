@@ -30,14 +30,15 @@ Si vous êtes salarié, client ou fournisseur d'une entreprise qui utilise Ébè
 
 **Compte utilisateur** (fournies par l'administrateur de votre société, puis par vous)
 - nom, adresse e-mail, société(s) et rôle(s) attribués ;
-- mot de passe : il est haché par le service d'authentification et nous ne pouvons pas le lire. Lors de la création d'un compte ou d'une réinitialisation, un mot de passe temporaire peut vous être envoyé par e-mail ; vous devez le changer à la première connexion ;
+- mot de passe : il est haché par le service d'authentification et nous ne pouvons pas le lire. Aucun mot de passe ne vous est envoyé par e-mail : à la création d'un compte salarié, vous recevez un lien d'activation personnel, à usage unique et valable peu de temps, qui vous permet de choisir vous-même votre mot de passe. Si un administrateur définit un mot de passe pour vous, vous devez le changer à la première connexion ;
 - double authentification : facteur d'authentification et codes de secours, ces derniers protégés par une empreinte à clé ;
 - identifiant de l'appareil, et pour le portail salarié une empreinte de l'appareil reconnu, utilisés pour détecter un nouvel appareil.
 
 **Sécurité et journal d'activité**
 - dates de connexion, adresse IP, type de navigateur ou d'appareil ;
 - journal des actions importantes réalisées dans le logiciel (création, modification, suppression), qui mentionne l'auteur de l'action ;
-- historique des e-mails envoyés par le service et jetons de désinscription.
+- historique des e-mails envoyés par le service et jetons de désinscription ;
+- acceptation des conditions générales d'utilisation : version acceptée, date et heure, type de navigateur ou d'appareil.
 
 **Données saisies par le Client** (en tant que sous-traitant)
 - écritures comptables, factures, devis, clients et fournisseurs, stock, immobilisations, déclarations fiscales, logo et coordonnées de la société ;
@@ -55,7 +56,7 @@ Les champs signalés comme obligatoires sont nécessaires au fonctionnement du s
 | --- | --- |
 | Créer et gérer les comptes, fournir le logiciel au Client et à ses utilisateurs | Exécution du contrat conclu avec le Client ; pour les utilisateurs désignés par le Client (salariés, membres d'un cabinet), notre intérêt légitime et celui du Client à leur fournir l'accès |
 | Sécuriser l'accès : double authentification, confirmation des nouveaux appareils, détection des mots de passe déjà divulgués, journal d'activité | Intérêt légitime à protéger le service ; obligation de sécurité prévue par la loi |
-| Envoyer les e-mails du service : confirmation d'appareil, mot de passe temporaire, alertes, récapitulatifs, avis de bulletin de paie | Exécution du contrat ; les e-mails non indispensables comportent un lien de désinscription |
+| Envoyer les e-mails du service : confirmation d'appareil, lien d'activation ou de réinitialisation du mot de passe, alertes, récapitulatifs, avis de bulletin de paie | Exécution du contrat ; les e-mails non indispensables comportent un lien de désinscription |
 | Lire automatiquement une facture envoyée par l'utilisateur | Exécution du contrat, à la demande de l'utilisateur, pour le compte du Client |
 | Traiter la paie et les absences des salariés | Traitement réalisé pour le compte du Client, sur la base de ses propres obligations légales d'employeur |
 | Afficher le site (polices de caractères) | Intérêt légitime à présenter un site lisible |
@@ -73,7 +74,7 @@ Les données sont accessibles uniquement :
 | --- | --- | --- |
 | Supabase | Base de données, authentification, stockage des fichiers et sauvegardes, fonctions serveur : toutes les données du service | Serveurs en Irlande (Union européenne) ; société établie aux États-Unis |
 | Google (Gemini) | Lecture automatique des factures : l'image complète de la facture envoyée | États-Unis et autres pays où Google opère |
-| Resend | Envoi des e-mails : adresse, nom, contenu du message (par exemple lien de confirmation, adresse IP et navigateur de l'appareil à confirmer, mot de passe temporaire, montant net d'un bulletin) | États-Unis |
+| Resend | Envoi des e-mails : adresse, nom, contenu du message (par exemple lien de confirmation, adresse IP et navigateur de l'appareil à confirmer, lien d'activation à usage unique, montant net d'un bulletin) | États-Unis |
 | Cloudflare | Hébergement et distribution du site ebnservicess.com | Réseau mondial ; société établie aux États-Unis |
 | GitHub (Microsoft) | Distribution des applications Windows et Android et vérification des mises à jour (adresse IP) | États-Unis |
 | Google Fonts | Polices du site (adresse IP du visiteur) | États-Unis |
@@ -96,6 +97,7 @@ Nos prestataires sont situés hors du Togo. Ces transferts sont nécessaires pou
 | Données du Client | Pendant toute la durée du contrat, puis 3 mois pendant lesquels le Client peut encore les exporter ; elles sont ensuite supprimées, sauf obligation légale |
 | Pièces et écritures comptables | La loi OHADA impose au Client de les conserver 10 ans : il doit les exporter avant de quitter le service |
 | Journal d'activité et données de connexion | 12 mois |
+| Acceptation des conditions générales d'utilisation | Tant que le compte existe ; effacée avec lui |
 | Codes et liens de confirmation | Ils expirent après 10 à 15 minutes ; leur trace est effacée avec le journal |
 | Sauvegardes dans le service | Les 20 dernières par utilisateur ; les plus anciennes sont effacées lors des nouvelles sauvegardes |
 | Images envoyées à la lecture de factures | Transmises à Google pour la lecture ; Ébène Suite ne garde que ce que l'utilisateur enregistre |
@@ -119,11 +121,11 @@ De votre côté : gardez votre mot de passe secret, activez la double authentifi
 
 Ébène Suite n'utilise **ni cookie publicitaire, ni outil de mesure d'audience, ni traceur tiers**. Pour fonctionner, l'application enregistre sur votre appareil :
 - votre session de connexion (jetons d'accès), votre langue, l'identifiant de l'appareil et des préférences d'affichage ;
-- dans la version navigateur, une copie temporaire de certaines pages et données pour accélérer l'affichage et permettre une consultation hors ligne ;
+- dans la version navigateur, une copie des fichiers de l'application (pages, scripts, polices, images) pour accélérer l'affichage ; vos données (comptabilité, paie, documents) n'y sont jamais copiées, et cette copie est effacée à chaque déconnexion ;
 - dans l'application Windows, un journal technique des mises à jour ;
 - les fichiers que vous choisissez d'exporter (PDF, Word, Excel) et, sur Android, les sauvegardes enregistrées dans le dossier Documents/EBENE_BACKUPS : ces fichiers restent sur votre appareil et ne sont pas chiffrés par l'application.
 
-Ces éléments sont strictement nécessaires au service et ne demandent pas de consentement. La déconnexion supprime votre session ; pour effacer le reste, videz les données du site dans votre navigateur, désinstallez l'application ou supprimez les fichiers exportés.
+Ces éléments sont strictement nécessaires au service et ne demandent pas de consentement. La déconnexion supprime votre session et la copie des fichiers de l'application ; pour effacer le reste, videz les données du site dans votre navigateur, désinstallez l'application ou supprimez les fichiers exportés.
 
 ## 10. Vos droits
 

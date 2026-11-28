@@ -1,9 +1,15 @@
 // Produit les pages publiques des documents juridiques à partir des sources
 // Markdown de docs/juridique : public/confidentialite.html et public/cgu.html.
+// Chaque version est aussi archivée sous public/juridique/<VERSION>/ : c'est
+// l'adresse que présente la case d'acceptation (preuve du texte accepté).
+// VERSION doit être égale à public.version_cgu() (migration SQL) : en cas de
+// modification importante, changer les deux et republier.
 // Usage : node scripts/documents-juridiques.mjs
 // Convertisseur volontairement minimal : titres, paragraphes, listes (2 niveaux),
 // tableaux, gras, italique et règles horizontales — ce qu'utilisent les sources.
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+
+const VERSION = "2026-11-28";
 
 const DOCS = [
   { source: "docs/juridique/politique-confidentialite.md", cible: "public/confidentialite.html", autre: ["cgu", "Conditions générales d'utilisation"] },
@@ -73,10 +79,11 @@ footer{margin-top:3rem;font-size:.85rem;color:var(--doux)}
 @media print{nav,.imprimer{display:none}body{background:#fff;color:#000;font-size:11pt}main{max-width:none;padding:0}h2{break-after:avoid}tr{break-inside:avoid}a{color:#000}}
 `;
 
+mkdirSync(`public/juridique/${VERSION}`, { recursive: true });
 for (const doc of DOCS) {
   const md = readFileSync(doc.source, "utf8");
   const titre = /^# (.*)$/m.exec(md)[1];
-  const page = `<!doctype html>
+  const page = (prefixe) => `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -88,13 +95,15 @@ for (const doc of DOCS) {
 </head>
 <body>
 <main>
-<nav aria-label="Documents"><a href="/">← Ébène Suite</a><a href="/${doc.autre[0]}">${doc.autre[1]}</a></nav>
+<nav aria-label="Documents"><a href="/">← Ébène Suite</a><a href="${prefixe}/${doc.autre[0]}">${doc.autre[1]}</a></nav>
 ${versHtml(md)}
 <footer>EBENE SERVICES — SARLU — RCCM TG-LFW-01-2026-B13-00075 — Adawlato, Lomé (Togo) — <a href="mailto:ebnservicess@gmail.com">ebnservicess@gmail.com</a></footer>
 </main>
 </body>
 </html>
 `;
-  writeFileSync(doc.cible, page);
-  console.log(`${doc.source} → ${doc.cible}`);
+  const archive = doc.cible.replace("public/", `public/juridique/${VERSION}/`);
+  writeFileSync(doc.cible, page(""));
+  writeFileSync(archive, page(`/juridique/${VERSION}`));
+  console.log(`${doc.source} → ${doc.cible}, ${archive}`);
 }
