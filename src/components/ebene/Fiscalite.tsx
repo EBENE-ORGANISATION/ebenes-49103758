@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
+import { Briefcase, Users,
   History, Download, FileSpreadsheet, FileText, Lock, Clock, AlertCircle, Settings2,
   Printer, CheckCircle2, Unlock,
 } from "lucide-react";
@@ -507,7 +507,7 @@ export const Fiscalite = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="card-elevated p-5">
-              <h3 className="font-bold mb-3">💼 Total Fiscal (mois)</h3>
+              <h3 className="font-bold mb-3"><Briefcase className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Total Fiscal (mois)</h3>
               <Row label={`TVA nette à payer`}          value={`${fmt(calc.tvaAPayer)} FCFA`} />
               <Row label={`Impôt (${calc.regime})`}     value={`${fmt(calc.impot)} FCFA`} />
               <Row label="Patente"                       value={`${fmt(calc.pat)} FCFA`} />
@@ -517,7 +517,7 @@ export const Fiscalite = ({
               <Row label="TOTAL FISCAL"                 value={`${fmt(calc.totalFiscal)} FCFA`} strong />
             </div>
             <div className="card-elevated p-5">
-              <h3 className="font-bold mb-3">👥 Total Social (mois)</h3>
+              <h3 className="font-bold mb-3"><Users className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Total Social (mois)</h3>
               <Row label="Masse salariale cotisable"     value={`${fmt(calc.masse)} FCFA`} />
               <Row label={`CNSS patronal ${(taux.cnssEmp*100).toFixed(1)}%`} value={`${fmt(calc.cnssEmp)} FCFA`} />
               <Row label={`AMU patronal ${(taux.amuEmp*100).toFixed(0)}%`}   value={`${fmt(calc.amuEmp)} FCFA`} />
@@ -1092,7 +1092,7 @@ export const Fiscalite = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* TH */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold uppercase tracking-wide">
+                <Label className="text-sm font-medium">
                   Taxe d'Habitation (TH) annuelle
                 </Label>
                 <Input
@@ -1110,7 +1110,7 @@ export const Fiscalite = ({
 
               {/* RSL / Loyer */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold uppercase tracking-wide">
+                <Label className="text-sm font-medium">
                   Loyer annuel (base RSL)
                 </Label>
                 <Input
@@ -1130,7 +1130,7 @@ export const Fiscalite = ({
 
             {canEditSocial && (
               <Button size="sm" onClick={sauverParams} className="bg-success text-success-foreground hover:bg-success/90">
-                ✓ Enregistrer les paramètres annuels
+                Enregistrer les paramètres annuels
               </Button>
             )}
           </div>

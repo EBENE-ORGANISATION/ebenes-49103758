@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { useMemo } from "react";
 import { DonneesMensuelles } from "@/types/ebene";
 import { Badge } from "@/components/ui/badge";
@@ -197,8 +198,8 @@ export const BilanSYSCOHADA = ({ donneesMensuelles, annee }: Props) => {
         <h3 className="font-bold text-lg">Bilan SYSCOHADA — Exercice {annee}</h3>
         <Badge variant={equilibre ? "default" : "destructive"}>
           {equilibre
-            ? "✅ Bilan équilibré"
-            : `⚠️ Écart : ${fmt(Math.abs(totalActif - totalPassif))} FCFA`}
+            ? "Bilan équilibré"
+            : <><AlertTriangle className="size-4 mr-1" aria-hidden="true" /> Écart : {fmt(Math.abs(totalActif - totalPassif))} FCFA</>}
         </Badge>
       </div>
 
@@ -302,7 +303,7 @@ export const BilanSYSCOHADA = ({ donneesMensuelles, annee }: Props) => {
 
       <p className="text-xs text-muted-foreground italic text-center">
         Bilan établi selon le Système Comptable OHADA (SYSCOHADA Révisé) — Format Liasse Fiscale 2023
-        {!equilibre && " — ⚠️ Vérifiez les écritures : le bilan n'est pas équilibré"}
+        {!equilibre && <> — <AlertTriangle className="size-4 inline-block align-text-bottom" aria-hidden="true" /> Vérifiez les écritures : le bilan n'est pas équilibré</>}
       </p>
     </div>
   );

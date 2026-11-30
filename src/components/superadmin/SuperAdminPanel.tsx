@@ -236,7 +236,7 @@ const MiseAJourPanel = ({ stats }: { stats: Stats | null }) => {
           </div>
           <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
             <strong>Aperçu de la bannière :</strong><br />
-            🔄 {message.trim() || `Mise à jour v${version} disponible`} — Rechargement automatique dans {delai}s
+            <RefreshCw className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> {message.trim() || `Mise à jour v${version} disponible`} — Rechargement automatique dans {delai}s
           </div>
           <div className="flex items-center gap-3">
             <Button onClick={lancerMAJ} disabled={sending} className="gap-2">

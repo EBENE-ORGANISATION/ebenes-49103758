@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import {
+import { AlertTriangle,
   Check, AlertCircle, ChevronLeft, Loader2,
   ShoppingCart, ShoppingBag, Landmark, Receipt, MoreHorizontal,
 } from "lucide-react";
@@ -276,7 +276,7 @@ export const SaisieGuidee = ({
 
         {OPERATION_GROUPS.map((group) => (
           <div key={group.label} className="space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
               {group.icon} {group.label}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -326,7 +326,7 @@ export const SaisieGuidee = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Date */}
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Date *</Label>
+          <Label className="text-sm font-medium text-muted-foreground">Date *</Label>
           <Input
             type="date"
             value={date}
@@ -341,7 +341,7 @@ export const SaisieGuidee = ({
         </div>
         {/* Montant (HT si l'opération porte de la TVA) */}
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <Label className="text-sm font-medium text-muted-foreground">
             {typeOp === "tva_a_decaisser" ? "TVA collectée du mois (FCFA) *" : OPS_SANS_TVA.includes(typeOp) || !avecTva ? "Montant (FCFA) *" : "Montant HT (FCFA) *"}
           </Label>
           <Input
@@ -362,7 +362,7 @@ export const SaisieGuidee = ({
 
       {typeOp === "tva_a_decaisser" && (
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">TVA déductible du mois (FCFA)</Label>
+          <Label className="text-sm font-medium text-muted-foreground">TVA déductible du mois (FCFA)</Label>
           <Input type="number" min="0" value={tvaDeductible} onChange={(e) => setTvaDeductible(e.target.value)} placeholder="0" />
           <p className="text-[11px] text-muted-foreground">
             Montants de la déclaration (onglet Fiscalité). La différence est payée par la banque ; négative, elle devient un crédit de TVA à reporter.
@@ -372,11 +372,11 @@ export const SaisieGuidee = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Client / Fournisseur</Label>
+          <Label className="text-sm font-medium text-muted-foreground">Client / Fournisseur</Label>
           <Input value={tiers} onChange={(e) => setTiers(e.target.value)} placeholder="Nom (facultatif)" />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Libellé (optionnel)</Label>
+          <Label className="text-sm font-medium text-muted-foreground">Libellé (optionnel)</Label>
           <Input
             value={libelle}
             onChange={(e) => setLibelle(e.target.value)}
@@ -415,7 +415,7 @@ export const SaisieGuidee = ({
             }`}>
               {equilibre
                 ? <><Check className="size-3" /> Équilibrée</>
-                : "⚠ Déséquilibrée"
+                : <><AlertTriangle className="size-4" aria-hidden="true" /> Déséquilibrée</>
               }
             </div>
           </div>

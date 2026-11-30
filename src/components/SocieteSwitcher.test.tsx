@@ -84,7 +84,7 @@ it("permet de choisir entre des dossiers seuls", async () => {
 it("garde le retour à la vue globale du super-administrateur", async () => {
   simulation.superAdmin = true;
   const menu = await ouvrir();
-  fireEvent.click(within(menu).getByText("🏠 Ébène Suite"));
+  fireEvent.click(within(menu).getByText("Ébène Suite"));
   expect(screen.getByTestId("adresse").textContent).toBe("");
 });
 

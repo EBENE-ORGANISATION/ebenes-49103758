@@ -280,7 +280,7 @@ export const Balance = ({ donneesMensuelles, annee }: Props) => {
         Balance de vérification — Exercice {annee} — Écritures validées uniquement.
         {!equilibree && (
           <span className="text-destructive ml-2 font-medium">
-            ⚠ Vérifiez les écritures dans le Journal.
+            <AlertTriangle className="size-4 inline-block align-text-bottom" aria-hidden="true" /> Vérifiez les écritures dans le Journal.
           </span>
         )}
       </p>

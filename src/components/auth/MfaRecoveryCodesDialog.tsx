@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Copy, Download, Printer, ShieldAlert, Check } from "lucide-react";
+import { AlertTriangle, Copy, Download, Printer, ShieldAlert, Check } from "lucide-react";
 import { toast } from "sonner";
 import { todayISO } from "@/lib/ebene-utils";
 import { enregistrerFichier } from "@/lib/fichiers";
@@ -39,7 +39,7 @@ export const MfaRecoveryCodesDialog = ({ open, codes, onClose }: Props) => {
       "Codes de récupération 2FA — Ébène Suite",
       `Générés le : ${new Date().toLocaleString("fr-FR")}`,
       "",
-      "⚠️ Chaque code ne peut être utilisé qu'une seule fois.",
+      "Chaque code ne peut être utilisé qu'une seule fois.",
       "Conservez ce fichier dans un endroit sûr.",
       "",
       ...codes,
@@ -61,7 +61,7 @@ export const MfaRecoveryCodesDialog = ({ open, codes, onClose }: Props) => {
       </style></head><body>
         <h1>Codes de récupération 2FA — Ébène Suite</h1>
         <p>Généré le ${new Date().toLocaleString("fr-FR")}</p>
-        <p><strong>⚠️ Chaque code ne peut être utilisé qu'une seule fois.</strong></p>
+        <p><strong>Chaque code ne peut être utilisé qu'une seule fois.</strong></p>
         <ul>${codes.map((c) => `<li>${c}</li>`).join("")}</ul>
       </body></html>
     `);
@@ -90,6 +90,11 @@ export const MfaRecoveryCodesDialog = ({ open, codes, onClose }: Props) => {
             <strong>Ils ne seront plus jamais affichés.</strong>
           </DialogDescription>
         </DialogHeader>
+
+        <p className="flex items-start gap-2 text-sm text-warning">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+          Chaque code ne peut être utilisé qu'une seule fois.
+        </p>
 
         <div className="grid grid-cols-2 gap-2 p-3 bg-muted rounded-lg font-mono text-sm">
           {codes.map((c) => (

@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Loader2, ChevronLeft, ChevronRight, Check, Copy, Eye, EyeOff } from "lucide-react";
+import { AlertTriangle, Loader2, ChevronLeft, ChevronRight, Check, Copy, Eye, EyeOff } from "lucide-react";
 import {
   callSuperAdmin,
   slugify,
@@ -244,7 +244,7 @@ export const CreerSocieteModal = ({ open, onOpenChange, onCreated }: Props) => {
                     <Copy className="size-3" />
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">{t("creer.notice_save_creds")}</p>
+                <p className="text-xs text-muted-foreground"><AlertTriangle className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> {t("creer.notice_save_creds")}</p>
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
@@ -403,7 +403,7 @@ export const CreerSocieteModal = ({ open, onOpenChange, onCreated }: Props) => {
                     />
                     {ca > 0 && (
                       <p className="text-xs text-muted-foreground">
-                        {ca > SEUIL_TVA_TOGO ? "⚠ Seuil TVA dépassé (> 60 M)" : "Sous le seuil TVA (< 60 M)"}
+                        {ca > SEUIL_TVA_TOGO ? <><AlertTriangle className="size-4 inline-block align-text-bottom" aria-hidden="true" /> Seuil TVA dépassé (&gt; 60 M)</> : "Sous le seuil TVA (< 60 M)"}
                       </p>
                     )}
                   </div>

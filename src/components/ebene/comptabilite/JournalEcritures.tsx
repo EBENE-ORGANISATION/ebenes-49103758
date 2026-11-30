@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { type EcritureComptable, type StatutEcriture, JOURNAL_LABELS } from "@/types/ebene";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
+import { AlertTriangle,
   Check, XCircle, ChevronDown, ChevronRight,
   Trash2, Printer, BookOpen,
 } from "lucide-react";
@@ -26,8 +26,8 @@ const STATUT_STYLE: Record<StatutEcriture, string> = {
 
 const STATUT_LABEL: Record<StatutEcriture, string> = {
   brouillon: "Brouillon",
-  valide:    "✓ Validé",
-  cloture:   "🔒 Clôturé",
+  valide:    "Validé",
+  cloture:   "Clôturé",
 };
 
 // Couleurs par type de journal
@@ -57,7 +57,7 @@ export const JournalEcritures = ({
         <div>
           <p className="font-semibold text-base">Aucune écriture ce mois</p>
           <p className="text-sm text-muted-foreground mt-1">
-            Utilisez l'onglet <strong>📒 Saisie</strong> pour créer votre première écriture SYSCOHADA.
+            Utilisez l'onglet <strong>Saisie</strong> pour créer votre première écriture SYSCOHADA.
           </p>
         </div>
       </div>
@@ -144,7 +144,7 @@ export const JournalEcritures = ({
                       {/* Alerte déséquilibre */}
                       {!equilibree && lignes.length > 0 && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-destructive/15 text-destructive border border-destructive/30 font-medium">
-                          ⚠ Déséquilibre
+                          <AlertTriangle className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Déséquilibre
                         </span>
                       )}
                     </div>
@@ -257,7 +257,7 @@ export const JournalEcritures = ({
 
                   {e.motifRejet && (
                     <p className="text-xs text-destructive px-3 py-2 italic border-t">
-                      ✗ Motif de rejet : {e.motifRejet}
+                      Motif de rejet : {e.motifRejet}
                     </p>
                   )}
                 </div>

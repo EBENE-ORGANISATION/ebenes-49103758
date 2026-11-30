@@ -10,7 +10,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation, Trans } from "react-i18next";
 import {
@@ -91,7 +91,7 @@ export const FeatureAccessPanel = ({ users }: Props) => {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-bold text-lg flex items-center gap-2">
-            <Sparkles className="size-5 text-primary" /> {t("admin_features.title")}
+            <SlidersHorizontal className="size-5 text-primary" /> {t("admin_features.title")}
           </h2>
           <p className="text-xs text-muted-foreground mt-1">{t("admin_features.intro")}</p>
         </div>

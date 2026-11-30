@@ -542,7 +542,7 @@ export const Dashboard = ({
                 </span>
                 {picCA && picCA.ca > 0 && (
                   <Badge variant="outline" className="text-[10px]">
-                    📈 Pic : {picCA.label} — {fmt(picCA.ca)}
+                    Pic : {picCA.label} — {fmt(picCA.ca)}
                   </Badge>
                 )}
               </div>

@@ -29,8 +29,8 @@ const ConfirmerAppareil = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10 p-4">
-      <Card className="w-full max-w-md p-8 shadow-2xl border-2 text-center space-y-5">
+    <div className="min-h-screen flex items-center justify-center bg-muted/40 p-4">
+      <Card className="w-full max-w-md p-8 shadow-sm border text-center space-y-5">
         <EbeneSuiteLogo className="h-20 mx-auto" />
         {etat === "confirme" ? (
           <>

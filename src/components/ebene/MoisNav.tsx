@@ -5,7 +5,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
+import { Lock, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 
 interface Props {
   mois: number;
@@ -113,8 +113,8 @@ export const MoisNav = ({ mois, annee, annees, onMois, onAnnee }: Props) => {
               ●<span className="hidden sm:inline">&nbsp;Mois en cours</span>
             </Badge>
           ) : estMoisPasse ? (
-            <Badge variant="secondary" className="text-xs font-medium" title="Période passée">
-              🔒<span className="hidden sm:inline">&nbsp;Période passée</span>
+            <Badge variant="secondary" className="text-xs font-medium" aria-label="Période passée" title="Période passée">
+              <Lock className="size-4" aria-hidden="true" /><span className="hidden sm:inline">&nbsp;Période passée</span>
             </Badge>
           ) : (
             <Badge variant="outline" className="text-xs font-medium text-muted-foreground" title="À venir">

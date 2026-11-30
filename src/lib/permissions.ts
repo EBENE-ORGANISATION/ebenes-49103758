@@ -49,48 +49,48 @@ export type AccessLevel = "none" | "read" | "write" | "validate";
 // ─── Labels ───────────────────────────────────────────────────────────────────
 
 export const MODULE_LABELS: Record<string, string> = {
-  dashboard: "📊 Dashboard",
-  compta: "💰 Comptabilité",
-  factures: "📄 Factures",
-  stock: "📦 Stock",
-  immobilisations: "🏢 Immobilisations",
-  fiscalite: "🧮 Fiscalité",
-  parametres_sociaux: "⚙️ Paramètres sociaux",
-  grh: "👥 GRH",
+  dashboard: "Dashboard",
+  compta: "Comptabilité",
+  factures: "Factures",
+  stock: "Stock",
+  immobilisations: "Immobilisations",
+  fiscalite: "Fiscalité",
+  parametres_sociaux: "Paramètres sociaux",
+  grh: "GRH",
 };
 
 export const SUBMODULE_LABELS: Partial<Record<AppModule, string>> = {
   // compta
-  saisie_ecritures: "✏️ Saisie des écritures",
-  validation_ecritures: "✅ Validation des écritures",
-  journaux: "📋 Journaux",
-  rapports_compta: "📈 Rapports & bilan",
+  saisie_ecritures: "Saisie des écritures",
+  validation_ecritures: "Validation des écritures",
+  journaux: "Journaux",
+  rapports_compta: "Rapports & bilan",
   // factures
-  devis: "📝 Devis",
-  factures_vente: "📤 Factures de vente",
-  factures_achat: "📥 Factures d'achat",
+  devis: "Devis",
+  factures_vente: "Factures de vente",
+  factures_achat: "Factures d'achat",
   // stock
-  articles: "🏷️ Articles",
-  mouvements_stock: "🔄 Mouvements de stock",
-  inventaire: "📊 Inventaire",
+  articles: "Articles",
+  mouvements_stock: "Mouvements de stock",
+  inventaire: "Inventaire",
   // immobilisations
-  fiches_immo: "📁 Fiches d'immobilisations",
-  cessions_immo: "💸 Cessions & retraits",
+  fiches_immo: "Fiches d'immobilisations",
+  cessions_immo: "Cessions & retraits",
   // fiscalite
-  tva: "🧾 TVA",
-  is_impot: "🏦 Impôt sur les sociétés",
-  imf: "📋 IMF",
-  patente: "📜 Patente",
-  parafiscaux: "💼 Parafiscaux",
+  tva: "TVA",
+  is_impot: "Impôt sur les sociétés",
+  imf: "IMF",
+  patente: "Patente",
+  parafiscaux: "Parafiscaux",
   // parametres_sociaux
-  grilles_salaire: "📊 Grilles de salaire",
-  baremes_cnss: "🏥 Barèmes CNSS / AMU",
+  grilles_salaire: "Grilles de salaire",
+  baremes_cnss: "Barèmes CNSS / AMU",
   // grh
-  employes: "👤 Employés",
-  bulletins: "📃 Bulletins de paie",
-  conges_absences: "🏖️ Congés & absences",
-  sanctions: "⚠️ Sanctions",
-  paie_virements: "💳 Paie & virements",
+  employes: "Employés",
+  bulletins: "Bulletins de paie",
+  conges_absences: "Congés & absences",
+  sanctions: "Sanctions",
+  paie_virements: "Paie & virements",
 };
 
 export const LEVEL_LABELS: Record<AccessLevel, string> = {

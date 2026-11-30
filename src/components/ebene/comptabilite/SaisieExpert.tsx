@@ -159,7 +159,7 @@ export const SaisieExpert = ({
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Journal *</Label>
+          <Label className="text-sm font-medium text-muted-foreground">Journal *</Label>
           <Select value={journal} onValueChange={(v) => setJournal(v as CodeJournal)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -170,7 +170,7 @@ export const SaisieExpert = ({
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Date *</Label>
+          <Label className="text-sm font-medium text-muted-foreground">Date *</Label>
           <Input
             type="date"
             value={date}
@@ -184,7 +184,7 @@ export const SaisieExpert = ({
           )}
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">N° Pièce (auto)</Label>
+          <Label className="text-sm font-medium text-muted-foreground">N° Pièce (auto)</Label>
           <Input
             value={numeroPiece}
             readOnly
@@ -194,7 +194,7 @@ export const SaisieExpert = ({
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Libellé *</Label>
+        <Label className="text-sm font-medium text-muted-foreground">Libellé *</Label>
         <Input
           value={libelle}
           onChange={(e) => { setLibelle(e.target.value); setErrors((p) => ({ ...p, libelle: "" })); }}

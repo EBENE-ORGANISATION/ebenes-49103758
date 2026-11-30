@@ -107,7 +107,7 @@ export const EmployeForm = ({ initial, onSubmit, onCancel }: Props) => {
           <div className="w-6 h-6 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
             <User className="size-3.5 text-blue-600 dark:text-blue-400" />
           </div>
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t("grh_form.section_identity")}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{t("grh_form.section_identity")}</p>
           <div className="flex-1 h-px bg-border" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -171,7 +171,7 @@ export const EmployeForm = ({ initial, onSubmit, onCancel }: Props) => {
           <div className="w-6 h-6 rounded-lg bg-orange-500/10 flex items-center justify-center shrink-0">
             <Briefcase className="size-3.5 text-orange-600 dark:text-orange-400" />
           </div>
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t("grh_form.section_contract")}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{t("grh_form.section_contract")}</p>
           <div className="flex-1 h-px bg-border" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -283,7 +283,7 @@ export const EmployeForm = ({ initial, onSubmit, onCancel }: Props) => {
           <div className="w-6 h-6 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
             <Banknote className="size-3.5 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t("grh_form.section_pay")}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{t("grh_form.section_pay")}</p>
           <div className="flex-1 h-px bg-border" />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -312,7 +312,7 @@ export const EmployeForm = ({ initial, onSubmit, onCancel }: Props) => {
           <div className="w-6 h-6 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
             <Heart className="size-3.5 text-primary" />
           </div>
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t("grh_form.section_family")}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{t("grh_form.section_family")}</p>
           <div className="flex-1 h-px bg-border" />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -337,7 +337,7 @@ export const EmployeForm = ({ initial, onSubmit, onCancel }: Props) => {
           <div className="w-6 h-6 rounded-lg bg-warning/10 flex items-center justify-center shrink-0">
             <Receipt className="size-3.5 text-warning" />
           </div>
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Déductions fiscales IRPP (optionnel)</p>
+          <p className="text-sm font-semibold text-muted-foreground">Déductions fiscales IRPP (optionnel)</p>
           <div className="flex-1 h-px bg-border" />
         </div>
         <p className="text-xs text-muted-foreground mb-2">
@@ -394,7 +394,7 @@ const Field = ({
   error?: string;
 }) => (
   <div className={full ? "sm:col-span-2" : ""}>
-    <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</Label>
+    <Label className="text-sm font-medium text-muted-foreground">{label}</Label>
     <div className="mt-1">{children}</div>
     {error && (
       <p className="text-xs text-destructive flex items-center gap-1 mt-1">

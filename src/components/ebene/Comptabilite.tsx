@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Trash2, X, Paperclip, FileText, Eye, Check, XCircle, AlertTriangle, BookOpen, Camera } from "lucide-react";
+import { BarChart3, BookMarked, ClipboardList, Scale, TrendingUp, Wallet, Plus, Trash2, X, Paperclip, FileText, Eye, Check, XCircle, AlertTriangle, BookOpen, Camera } from "lucide-react";
 import { StatCard } from "./StatCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -78,8 +78,8 @@ interface Props {
 const STATUT_BADGES: Record<StatutValidation, { cls: string; label: string }> = {
   brouillon:     { cls: "bg-muted text-muted-foreground",          label: "Brouillon" },
   en_validation: { cls: "bg-warning/15 text-warning",              label: "En validation" },
-  valide:        { cls: "bg-success/15 text-success",              label: "✓ Validé" },
-  rejete:        { cls: "bg-destructive/15 text-destructive",      label: "✗ Rejeté" },
+  valide:        { cls: "bg-success/15 text-success",              label: "Validé" },
+  rejete:        { cls: "bg-destructive/15 text-destructive",      label: "Rejeté" },
 };
 
 export const Comptabilite = ({
@@ -309,26 +309,26 @@ export const Comptabilite = ({
         <TabsList className={`tabs-scroll justify-start lg:grid ${onAddEcriture ? "lg:grid-cols-7" : "lg:grid-cols-6"} w-full mb-4 h-auto`}>
           {onAddEcriture && (
             <TabsTrigger value="saisie" className="py-2 text-xs sm:text-sm">
-            📒 Saisie
+            <BookOpen className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Saisie
           </TabsTrigger>
           )}
           <TabsTrigger value="tresorerie" className="py-2 text-xs sm:text-sm">
-            💰 Trésorerie
+            <Wallet className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Trésorerie
           </TabsTrigger>
           <TabsTrigger value="journal" className="py-2 text-xs sm:text-sm">
-            📋 Journal ({ecritures.length})
+            <ClipboardList className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Journal ({ecritures.length})
           </TabsTrigger>
           <TabsTrigger value="grandlivre" className="py-2 text-xs sm:text-sm">
-            📖 Grand-Livre
+            <BookMarked className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Grand-Livre
           </TabsTrigger>
           <TabsTrigger value="balance" className="py-2 text-xs sm:text-sm">
-            ⚖️ Balance
+            <Scale className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Balance
           </TabsTrigger>
           <TabsTrigger value="bilan" className="py-2 text-xs sm:text-sm">
-            📊 Bilan
+            <BarChart3 className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Bilan
           </TabsTrigger>
           <TabsTrigger value="resultat" className="py-2 text-xs sm:text-sm">
-            📈 Résultat
+            <TrendingUp className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Résultat
           </TabsTrigger>
         </TabsList>
 
@@ -354,7 +354,7 @@ export const Comptabilite = ({
               </div>
               <div className="bg-muted/30 border rounded-lg p-4 text-sm text-muted-foreground">
                 <p className="font-semibold text-foreground mb-1">
-                  📒 Comptabilité en partie double — SYSCOHADA
+                  <BookOpen className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Comptabilité en partie double — SYSCOHADA
                 </p>
                 <p>
                   La <strong>saisie guidée</strong> traduit automatiquement vos opérations en
@@ -461,22 +461,22 @@ export const Comptabilite = ({
                 <h3 className="font-bold text-lg">Nouvelle Transaction</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Date *</Label>
+                    <Label className="text-sm font-medium text-muted-foreground">Date *</Label>
                     <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1" />
                   </div>
                   <div>
-                    <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Type *</Label>
+                    <Label className="text-sm font-medium text-muted-foreground">Type *</Label>
                     <Select value={type} onValueChange={(v) => setType(v as "r" | "d")}>
                       <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="r">💚 Recette</SelectItem>
-                        <SelectItem value="d">❤️ Dépense</SelectItem>
+                        <SelectItem value="r">Recette</SelectItem>
+                        <SelectItem value="d">Dépense</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
                 <div>
-                  <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Description *</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Description *</Label>
                   <Input value={desc} onChange={(e) => setDesc(e.target.value)} className="mt-1" />
                 </div>
 
@@ -484,14 +484,14 @@ export const Comptabilite = ({
 
                 {type === "r" && (
                   <div>
-                    <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    <Label className="text-sm font-medium text-muted-foreground">
                       Nature de l'activité (taux de patente) *
                     </Label>
                     <Select value={activite} onValueChange={(v) => setActivite(v as ActiviteType)}>
                       <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="service">🛠️ Prestation de service (0,75%)</SelectItem>
-                        <SelectItem value="commerce">🛒 Commerce (0,55%)</SelectItem>
+                        <SelectItem value="service">Prestation de service (0,75%)</SelectItem>
+                        <SelectItem value="commerce">Commerce (0,55%)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -499,11 +499,11 @@ export const Comptabilite = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Montant (FCFA) *</Label>
+                    <Label className="text-sm font-medium text-muted-foreground">Montant (FCFA) *</Label>
                     <Input type="number" value={montant} onChange={(e) => setMontant(e.target.value)} className="mt-1" />
                   </div>
                   <div>
-                    <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    <Label className="text-sm font-medium text-muted-foreground">
                       {type === "d" ? "Compte de charge *" : "Compte de produit *"}
                     </Label>
                     <Select
@@ -519,7 +519,7 @@ export const Comptabilite = ({
                     </Select>
                   </div>
                   <div>
-                    <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    <Label className="text-sm font-medium text-muted-foreground">
                       {type === "d" ? "Payé par *" : "Encaissé sur *"}
                     </Label>
                     <Select value={tresorerie} onValueChange={(v) => setTresorerie(v as CompteTresorerie)}>
@@ -532,7 +532,7 @@ export const Comptabilite = ({
                   </div>
                   {type === "d" && (
                     <div>
-                      <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Fournisseur</Label>
+                      <Label className="text-sm font-medium text-muted-foreground">Fournisseur</Label>
                       <Input value={fournisseur} onChange={(e) => setFournisseur(e.target.value)} className="mt-1" placeholder="(facultatif)" />
                     </div>
                   )}
@@ -606,7 +606,7 @@ export const Comptabilite = ({
                 )}
 
                 <div className="flex gap-2 pt-1">
-                  <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">✓ Enregistrer</Button>
+                  <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">Enregistrer</Button>
                   <Button variant="outline" onClick={() => { setOpen(false); reset(); }} className="gap-1.5">
                     <X className="size-4" /> Annuler
                   </Button>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Absence,
   Employe,
@@ -17,6 +18,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import {
+  AlertTriangle, Banknote, BookOpen, Calculator, CalendarDays, List, Scale, Settings,
   Plus,
   Trash2,
   Pencil,
@@ -123,6 +125,7 @@ export const GRH = ({
   onPurgeEmploye,
   allAbsences,
 }: Props) => {
+  const { t } = useTranslation();
   const peutValider = usePeutValider("grh");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Employe | null>(null);
@@ -259,14 +262,14 @@ export const GRH = ({
 
       <Tabs defaultValue="effectif" className="w-full">
         <TabsList className="tabs-scroll justify-start lg:grid lg:grid-cols-8 w-full mb-4 sm:mb-5 h-auto">
-          <TabsTrigger value="effectif">👥 Effectif & paie</TabsTrigger>
-          <TabsTrigger value="liste">📋 Liste du personnel</TabsTrigger>
-          <TabsTrigger value="bulletins">💰 Bulletins</TabsTrigger>
-          <TabsTrigger value="absences">📅 Congés & absences</TabsTrigger>
-          <TabsTrigger value="discipline">⚠️ Discipline</TabsTrigger>
-          <TabsTrigger value="indemnites">🧮 Fin de contrat</TabsTrigger>
-          <TabsTrigger value="simulateur">⚖️ Simulateur légal</TabsTrigger>
-          <TabsTrigger value="config">⚙️ Référentiel</TabsTrigger>
+          <TabsTrigger value="effectif"><Users className="size-4 shrink-0 mr-1" aria-hidden="true" /> Effectif & paie</TabsTrigger>
+          <TabsTrigger value="liste"><List className="size-4 shrink-0 mr-1" aria-hidden="true" /> Liste du personnel</TabsTrigger>
+          <TabsTrigger value="bulletins"><Banknote className="size-4 shrink-0 mr-1" aria-hidden="true" /> Bulletins</TabsTrigger>
+          <TabsTrigger value="absences"><CalendarDays className="size-4 shrink-0 mr-1" aria-hidden="true" /> Congés & absences</TabsTrigger>
+          <TabsTrigger value="discipline"><AlertTriangle className="size-4 shrink-0 mr-1" aria-hidden="true" /> Discipline</TabsTrigger>
+          <TabsTrigger value="indemnites"><Calculator className="size-4 shrink-0 mr-1" aria-hidden="true" /> Fin de contrat</TabsTrigger>
+          <TabsTrigger value="simulateur"><Scale className="size-4 shrink-0 mr-1" aria-hidden="true" /> Simulateur légal</TabsTrigger>
+          <TabsTrigger value="config"><Settings className="size-4 shrink-0 mr-1" aria-hidden="true" /> Référentiel</TabsTrigger>
         </TabsList>
 
         <TabsContent value="effectif" className="space-y-4">
@@ -353,7 +356,7 @@ export const GRH = ({
                         )}
                         {sv && sv !== "valide" && (
                           <p className="text-xs text-warning mt-1 italic">
-                            ⚠️ Cet employé n'est pas pris en compte dans la paie tant qu'il n'est pas validé.
+                            <AlertTriangle className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Cet employé n'est pas pris en compte dans la paie tant qu'il n'est pas validé.
                           </p>
                         )}
                         <p className="text-xs mt-1">
@@ -401,7 +404,7 @@ export const GRH = ({
                           onClick={() => generateBulletin(e, data, annee, mois, societeInfo, tauxMois)}
                           title="Télécharger le bulletin PDF"
                         >
-                          📄 PDF
+                          PDF
                         </Button>
                         <Button size="sm" variant="outline" className="gap-1 h-8 text-xs" onClick={() => setContrat(e)}>
                           <FileText className="size-3" /> Contrat
@@ -535,7 +538,7 @@ export const GRH = ({
                         <div className="flex gap-2 mb-2">
                           <Input placeholder="Libellé" value={primeLib} onChange={(ev) => setPrimeLib(ev.target.value)} className="flex-1 h-9" />
                           <Input type="number" placeholder="Montant" value={primeMnt} onChange={(ev) => setPrimeMnt(ev.target.value)} className="w-28 h-9" />
-                          <Button size="sm" onClick={() => submitPrime(e.id)}>✓</Button>
+                          <Button size="sm" aria-label={t("grh_form.add_bonus")} onClick={() => submitPrime(e.id)}><Check className="size-4" aria-hidden="true" /></Button>
                           <Button size="sm" variant="ghost" onClick={() => setPrimeOpen(null)}><X className="size-3.5" /></Button>
                         </div>
                       )}
@@ -561,8 +564,9 @@ export const GRH = ({
                                 disabled={!peutValider(p.creePar)}
                                 title={peutValider(p.creePar) ? "Valider" : MESSAGE_QUATRE_YEUX}
                                 onClick={() => onValiderPrime(e.id, p.id)}
+                                aria-label={t("grh_form.validate_bonus")}
                               >
-                                ✓
+                                <Check className="size-4" aria-hidden="true" />
                               </button>
                             )}
                             {isChefGrh && p.statutValidation !== "rejete" && (
@@ -660,7 +664,7 @@ export const GRH = ({
 
         <TabsContent value="config" className="space-y-4">
           <div className="card-elevated p-5">
-            <h3 className="font-bold mb-3">📚 Catégories professionnelles (Convention collective Togo)</h3>
+            <h3 className="font-bold mb-3"><BookOpen className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Catégories professionnelles (Convention collective Togo)</h3>
             <div className="space-y-3 text-sm">
               <div>
                 <p className="text-xs font-bold uppercase text-muted-foreground mb-1">Agents d'exécution</p>
@@ -696,7 +700,7 @@ export const GRH = ({
           </div>
 
           <div className="card-elevated p-5">
-            <h3 className="font-bold mb-3">⚖️ Règles de paie appliquées</h3>
+            <h3 className="font-bold mb-3"><Scale className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Règles de paie appliquées</h3>
             <ul className="text-sm space-y-1.5 text-muted-foreground">
               <li>• <strong>Taux horaire</strong> = (Salaire base + sursalaire) / 173,33 (Art. 32)</li>
               <li>• <strong>Heures sup</strong> : 41-48h +20%, &gt;48h +40%, dim/fériés +65%, nuit +65%, nuit dim/fériés +100%</li>

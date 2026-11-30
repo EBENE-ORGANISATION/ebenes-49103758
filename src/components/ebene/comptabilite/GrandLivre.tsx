@@ -124,7 +124,7 @@ export const GrandLivre = ({ donneesMensuelles, annee }: Props) => {
           <p className="font-semibold text-base">Grand-Livre vide</p>
           <p className="text-sm text-muted-foreground mt-1">
             Aucune écriture validée pour l'exercice {annee}.
-            <br />Validez des écritures depuis l'onglet <strong>📋 Journal</strong>.
+            <br />Validez des écritures depuis l'onglet <strong>Journal</strong>.
           </p>
         </div>
       </div>

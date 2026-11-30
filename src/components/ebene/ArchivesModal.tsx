@@ -1,3 +1,4 @@
+import { Archive } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DonneesMensuelles, MOIS_NOMS } from "@/types/ebene";
 import { formatMontant } from "@/lib/ebene-utils";
@@ -38,7 +39,7 @@ export const ArchivesModal = ({ open, onOpenChange, donneesMensuelles, onJump }:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-2xl">{t("archives.title")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 text-2xl"><Archive className="size-4" aria-hidden="true" /> {t("archives.title")}</DialogTitle>
         </DialogHeader>
         {periodes.length === 0 ? (
           <p className="text-center text-muted-foreground py-8 italic">{t("archives.empty")}</p>

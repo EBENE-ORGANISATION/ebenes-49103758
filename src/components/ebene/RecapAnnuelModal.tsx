@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatCard } from "./StatCard";
 import { Button } from "@/components/ui/button";
-import { FileSpreadsheet } from "lucide-react";
+import { BarChart3, CalendarDays, TrendingUp, FileSpreadsheet } from "lucide-react";
 import { exportGrandLivre } from "@/lib/exportSYSCOHADA";
 import { toast } from "sonner";
 import { useTenant } from "@/hooks/useTenant";
@@ -73,7 +73,7 @@ export const RecapAnnuelModal = ({ open, onOpenChange, annee, donneesMensuelles,
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-2xl">{t("recap.title", { annee })}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 text-2xl"><BarChart3 className="size-4" aria-hidden="true" /> {t("recap.title", { annee })}</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-wrap gap-2 -mt-1">
@@ -93,8 +93,8 @@ export const RecapAnnuelModal = ({ open, onOpenChange, annee, donneesMensuelles,
 
         <Tabs defaultValue="annuel" className="w-full">
           <TabsList className="grid grid-cols-2 w-full mb-4">
-            <TabsTrigger value="mensuel">{t("recap.tab_monthly")}</TabsTrigger>
-            <TabsTrigger value="annuel">{t("recap.tab_yearly")}</TabsTrigger>
+            <TabsTrigger value="mensuel"><CalendarDays className="size-4 mr-1" aria-hidden="true" /> {t("recap.tab_monthly")}</TabsTrigger>
+            <TabsTrigger value="annuel"><TrendingUp className="size-4 mr-1" aria-hidden="true" /> {t("recap.tab_yearly")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="mensuel" className="space-y-4">

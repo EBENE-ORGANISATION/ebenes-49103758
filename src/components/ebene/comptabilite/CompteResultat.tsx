@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { useMemo } from "react";
 import { DonneesMensuelles } from "@/types/ebene";
 import { Badge } from "@/components/ui/badge";
@@ -83,7 +84,7 @@ export const CompteResultat = ({ donneesMensuelles, annee }: Props) => {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h3 className="font-bold text-lg">Compte de Résultat — Exercice {annee}</h3>
         <Badge variant={resultatNet >= 0 ? "default" : "destructive"}>
-          {resultatNet >= 0 ? "✅ Bénéfice" : "⚠️ Perte"} :{" "}
+          {resultatNet >= 0 ? "Bénéfice" : <><AlertTriangle className="size-4 mr-1" aria-hidden="true" /> Perte</>} :{" "}
           {resultatNet < 0 ? "-" : ""}{fmt(resultatNet)} FCFA
         </Badge>
       </div>

@@ -243,7 +243,7 @@ export const DevisSection = ({
           <h4 className="font-bold">{editingId != null ? t("devis.modify") : t("devis.new_title")}</h4>
           {editingId == null && (
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 {t("devis.f_numero")}
               </Label>
               <div className="flex gap-2 mt-1 items-center">
@@ -275,13 +275,13 @@ export const DevisSection = ({
           )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 {t("devis.f_client")}
               </Label>
               <Input value={client} onChange={(e) => setClient(e.target.value)} className="mt-1" />
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 {t("devis.f_date")}
               </Label>
               <Input
@@ -292,7 +292,7 @@ export const DevisSection = ({
               />
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 {t("devis.f_validity")}
               </Label>
               <Input
@@ -305,7 +305,7 @@ export const DevisSection = ({
           </div>
 
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-1 block">
+            <Label className="text-sm font-medium text-muted-foreground mb-1 block">
               {t("devis.f_services")}
             </Label>
             <LignesVente
@@ -323,7 +323,7 @@ export const DevisSection = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 {t("devis.f_activity")}
               </Label>
               <Select value={activite} onValueChange={(v) => setActivite(v as ActiviteType)}>
@@ -337,7 +337,7 @@ export const DevisSection = ({
               </Select>
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 {t("devis.f_discount")}
               </Label>
               <Input

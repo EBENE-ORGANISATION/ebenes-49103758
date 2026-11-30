@@ -92,7 +92,7 @@ export const UpdateBanner = () => {
           <RefreshCw className="size-5 shrink-0 animate-spin" />
           <div className="min-w-0">
             <p className="font-semibold text-sm">
-              🔄 {signal.message}
+              {signal.message}
             </p>
             <p className="text-xs text-primary-foreground/80">
               Rechargement automatique dans <strong>{countdown}s</strong> — v{signal.version}

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowDownCircle, ArrowUpCircle, TrendingUp } from "lucide-react";
+import { Wallet, ArrowDownCircle, ArrowUpCircle, TrendingUp } from "lucide-react";
 import { DonneesMensuelles, Employe, TAUX_DEFAUT, type TauxFiscaux } from "@/types/ebene";
 import { calculerPaie } from "@/lib/paie";
 import { formatMontant, formatSolde, moisKey, transactionComptabilisee } from "@/lib/ebene-utils";
@@ -116,6 +116,7 @@ export const TresorerieCard = ({
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
+          <Wallet className="size-4" aria-hidden="true" />
           {t("tresorerie.title")}
         </CardTitle>
       </CardHeader>

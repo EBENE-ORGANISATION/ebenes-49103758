@@ -105,7 +105,7 @@ export const PasswordStrengthIndicator = ({ password, onHibpResult }: Props) => 
       )}
       {!hibpLoading && hibpPwned === true && (
         <p className="flex items-center gap-1.5 text-xs text-destructive font-medium bg-destructive/10 rounded px-2 py-1">
-          <AlertTriangle className="size-3 shrink-0" />
+          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
           {t("pwd_strength.hibp_pwned")}
         </p>
       )}

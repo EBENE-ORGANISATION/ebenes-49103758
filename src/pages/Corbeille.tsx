@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Trash2, RotateCcw, Loader2, Package } from "lucide-react";
+import { AlertTriangle, Building2, CalendarDays, ClipboardList, CreditCard, Factory, Gift, Receipt, User, ArrowLeft, Trash2, RotateCcw, Loader2, Package, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +25,7 @@ import { toast } from "sonner";
 interface EntityDef {
   table: string;
   label: string;
-  emoji: string;
+  icon: LucideIcon;
   selectFields: string;
   buildLabel: (row: Record<string, unknown>) => string;
   buildSublabel?: (row: Record<string, unknown>) => string;
@@ -35,7 +35,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "employes",
     label: "Employés",
-    emoji: "👤",
+    icon: User,
     selectFields: "id, nom, poste, deleted_at",
     buildLabel: (r) => String(r.nom ?? ""),
     buildSublabel: (r) => String(r.poste ?? ""),
@@ -43,7 +43,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "transactions",
     label: "Transactions",
-    emoji: "💳",
+    icon: CreditCard,
     selectFields: "id, description, montant, date, deleted_at",
     buildLabel: (r) => String(r.description ?? ""),
     buildSublabel: (r) => {
@@ -54,7 +54,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "factures",
     label: "Factures",
-    emoji: "🧾",
+    icon: Receipt,
     selectFields: "id, numero, client, total_ttc, deleted_at",
     buildLabel: (r) => `Facture ${r.numero ?? ""}`,
     buildSublabel: (r) => {
@@ -65,7 +65,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "devis",
     label: "Devis",
-    emoji: "📋",
+    icon: ClipboardList,
     selectFields: "id, numero, client, total_ttc, deleted_at",
     buildLabel: (r) => `Devis ${r.numero ?? ""}`,
     buildSublabel: (r) => {
@@ -76,7 +76,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "articles",
     label: "Articles stock",
-    emoji: "📦",
+    icon: Package,
     selectFields: "id, reference, designation, deleted_at",
     buildLabel: (r) => String(r.designation ?? ""),
     buildSublabel: (r) => `Réf. ${r.reference ?? ""}`,
@@ -84,7 +84,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "fournisseurs",
     label: "Fournisseurs",
-    emoji: "🏭",
+    icon: Factory,
     selectFields: "id, nom, email, deleted_at",
     buildLabel: (r) => String(r.nom ?? ""),
     buildSublabel: (r) => String(r.email ?? ""),
@@ -92,7 +92,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "absences",
     label: "Absences",
-    emoji: "📅",
+    icon: CalendarDays,
     selectFields: "id, type, date_debut, date_fin, jours, deleted_at",
     buildLabel: (r) => `Absence — ${r.type ?? ""}`,
     buildSublabel: (r) => `${r.date_debut ?? ""} → ${r.date_fin ?? ""} (${r.jours ?? 0} j)`,
@@ -100,7 +100,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "sanctions",
     label: "Sanctions",
-    emoji: "⚠️",
+    icon: AlertTriangle,
     selectFields: "id, type, date, motif, deleted_at",
     buildLabel: (r) => `Sanction — ${r.type ?? ""}`,
     buildSublabel: (r) => `${r.date ?? ""} — ${String(r.motif ?? "").slice(0, 50)}`,
@@ -108,7 +108,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "primes",
     label: "Primes",
-    emoji: "🎁",
+    icon: Gift,
     selectFields: "id, libelle, montant, deleted_at",
     buildLabel: (r) => String(r.libelle ?? ""),
     buildSublabel: (r) => `${Number(r.montant ?? 0).toLocaleString("fr-FR")} F`,
@@ -116,7 +116,7 @@ const ENTITIES: EntityDef[] = [
   {
     table: "immobilisations",
     label: "Immobilisations",
-    emoji: "🏗️",
+    icon: Building2,
     selectFields: "id, libelle, valeur_origine, deleted_at",
     buildLabel: (r) => String(r.libelle ?? ""),
     buildSublabel: (r) =>
@@ -336,7 +336,7 @@ function EntitySection({
       >
         <CardTitle className="flex items-center justify-between text-base">
           <span className="flex items-center gap-2">
-            <span className="text-xl">{entity.emoji}</span>
+            <entity.icon className="size-4" aria-hidden="true" />
             <span>{entity.label}</span>
             <Badge variant="secondary" className="ml-1">
               {items.length}

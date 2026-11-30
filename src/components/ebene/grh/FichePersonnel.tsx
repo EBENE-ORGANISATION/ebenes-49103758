@@ -9,7 +9,7 @@ import { nombreJours, soldeConges } from "@/lib/conges";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, Printer } from "lucide-react";
+import { ClipboardList, Download, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatMontant, calculerAnciennete, dateFr } from "@/lib/ebene-utils";
 import { printElement } from "@/lib/print";
@@ -148,7 +148,7 @@ export const FichePersonnel = ({ employe: e, societeId, absences: absencesPeriod
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between gap-2 flex-wrap">
-            <span>📋 Fiche de personnel — {e.nom}</span>
+            <span><ClipboardList className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Fiche de personnel — {e.nom}</span>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => printElement(printRef.current, `Fiche ${e.nom}`)} className="gap-1">
                 <Printer className="size-3.5" /> Imprimer

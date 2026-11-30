@@ -109,7 +109,7 @@ export const Header = ({
     };
     if (driveStatus === "success") return {
       icon: <Cloud className="size-3 text-success" />,
-      label: "Drive ✓",
+      label: "Drive synchronisé",
       color: "text-success",
     };
     return {
@@ -486,7 +486,7 @@ const AlertesBell = ({ alertes }: { alertes: Alerte[] }) => {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {count === 0 ? (
-          <div className="px-3 py-6 text-center text-sm text-muted-foreground">✓ Aucune alerte</div>
+          <div className="px-3 py-6 text-center text-sm text-muted-foreground">Aucune alerte</div>
         ) : (
           alertes.map((a) => {
             const Icon = a.severite === "danger" ? AlertCircle : a.severite === "warning" ? AlertTriangle : Info;

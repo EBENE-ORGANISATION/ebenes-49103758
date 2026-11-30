@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Loader2, LogIn } from "lucide-react";
+import { Mail, Loader2, LogIn } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Capacitor } from "@capacitor/core";
 import { connexionGoogle } from "@/lib/connexionGoogle";
@@ -87,11 +87,11 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10 p-4">
-      <Card className="w-full max-w-md p-8 shadow-2xl border-2">
+    <div className="min-h-screen flex items-center justify-center bg-muted/40 p-4">
+      <Card className="w-full max-w-md p-8 shadow-sm border">
         {awaitingConfirmation && (
           <div className="mb-6 rounded-lg border-2 border-primary/40 bg-primary/5 p-4 text-center space-y-2">
-            <h2 className="font-bold text-lg">📧 Confirmation requise</h2>
+            <h2 className="font-bold text-lg"><Mail className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Confirmation requise</h2>
             <p className="text-sm">
               Une autre session est active sur votre compte. Nous avons envoyé un email
               {awaitingEmail ? <> à <strong>{awaitingEmail}</strong></> : null} pour valider cette connexion.

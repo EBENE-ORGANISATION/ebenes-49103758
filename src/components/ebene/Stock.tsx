@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Trash2, ArrowDownToLine, ArrowUpFromLine, AlertTriangle, Pencil, X, ClipboardList, Save, Truck, Tag, Package, BookOpen } from "lucide-react";
+import { ArrowRightLeft, Scale, Plus, Trash2, ArrowDownToLine, ArrowUpFromLine, AlertTriangle, Pencil, X, ClipboardList, Save, Truck, Tag, Package, BookOpen } from "lucide-react";
 import { StatCard } from "./StatCard";
 import { ActiviteSelect } from "./ActiviteSelect";
 import { useActiviteFilter } from "@/hooks/useActiviteFilter";
@@ -109,10 +109,10 @@ export const Stock = (props: Props) => {
 
       <Tabs defaultValue="articles" className="w-full">
         <TabsList className="tabs-scroll justify-start sm:grid sm:grid-cols-4 w-full mb-4 sm:mb-5 h-auto">
-          <TabsTrigger value="articles">📦 Articles</TabsTrigger>
-          <TabsTrigger value="mouvements">🔁 Mouvements</TabsTrigger>
-          <TabsTrigger value="fournisseurs">🚚 Fournisseurs</TabsTrigger>
-          <TabsTrigger value="categories">🏷️ Catégories</TabsTrigger>
+          <TabsTrigger value="articles"><Package className="size-4 shrink-0 mr-1" aria-hidden="true" /> Articles</TabsTrigger>
+          <TabsTrigger value="mouvements"><ArrowRightLeft className="size-4 shrink-0 mr-1" aria-hidden="true" /> Mouvements</TabsTrigger>
+          <TabsTrigger value="fournisseurs"><Truck className="size-4 shrink-0 mr-1" aria-hidden="true" /> Fournisseurs</TabsTrigger>
+          <TabsTrigger value="categories"><Tag className="size-4 shrink-0 mr-1" aria-hidden="true" /> Catégories</TabsTrigger>
         </TabsList>
 
         <TabsContent value="articles">
@@ -251,7 +251,7 @@ const ArticlesPanel = ({
             <ActiviteSelect value={form.activiteId} onChange={(id) => setForm({ ...form, activiteId: id })} allowNone={false} />
           </div>
           <div className="flex gap-2">
-            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">✓ Enregistrer</Button>
+            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">Enregistrer</Button>
             <Button variant="outline" onClick={() => { setOpen(false); setEditing(null); }} className="gap-1.5"><X className="size-4" /> Annuler</Button>
           </div>
         </div>
@@ -403,11 +403,11 @@ const MouvementsPanel = ({
               <Select value={type} onValueChange={(v) => setType(v as TypeMouvementStock | "transfert")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="entree">📥 Entrée (achat)</SelectItem>
-                  <SelectItem value="sortie">📤 Sortie (vente / consommation)</SelectItem>
-                  <SelectItem value="ajustement">⚖️ Ajustement / inventaire</SelectItem>
+                  <SelectItem value="entree">Entrée (achat)</SelectItem>
+                  <SelectItem value="sortie">Sortie (vente / consommation)</SelectItem>
+                  <SelectItem value="ajustement">Ajustement / inventaire</SelectItem>
                   {onTransferer && activitesActives.length >= 2 && (
-                    <SelectItem value="transfert">🔁 Transfert vers une autre activité</SelectItem>
+                    <SelectItem value="transfert">Transfert vers une autre activité</SelectItem>
                   )}
                 </SelectContent>
               </Select>
@@ -499,7 +499,7 @@ const MouvementsPanel = ({
             <Lab label="Motif" full><Input value={motif} onChange={(e) => setMotif(e.target.value)} /></Lab>
           </div>
           <div className="flex gap-2">
-            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">✓ Enregistrer</Button>
+            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">Enregistrer</Button>
             <Button variant="outline" onClick={() => setOpen(false)} className="gap-1.5"><X className="size-4" /> Annuler</Button>
           </div>
         </div>
@@ -531,7 +531,7 @@ const MouvementsPanel = ({
             return (
               <div key={m.id} className={`list-item flex items-center justify-between gap-2 border-l-4 ${isEntry ? "border-l-success" : isAdj ? "border-l-info" : "border-l-destructive"}`}>
                 <div className="min-w-0 flex items-center gap-3">
-                  {isEntry ? <ArrowDownToLine className="size-4 text-success shrink-0" /> : isAdj ? <span className="text-info">⚖️</span> : <ArrowUpFromLine className="size-4 text-destructive shrink-0" />}
+                  {isEntry ? <ArrowDownToLine className="size-4 text-success shrink-0" /> : isAdj ? <Scale className="size-4 text-info shrink-0" aria-hidden="true" /> : <ArrowUpFromLine className="size-4 text-destructive shrink-0" />}
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{a?.designation || "Article supprimé"} <span className="text-xs text-muted-foreground">({a?.reference || "-"})</span></p>
                     <p className="text-xs text-muted-foreground">

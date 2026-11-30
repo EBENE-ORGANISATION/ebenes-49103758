@@ -57,8 +57,8 @@ interface Props {
 const STATUT_VALIDATION_BADGES: Record<StatutValidation, { cls: string; label: string }> = {
   brouillon: { cls: "bg-muted text-muted-foreground", label: "Brouillon" },
   en_validation: { cls: "bg-warning/15 text-warning", label: "En validation" },
-  valide: { cls: "bg-success/15 text-success", label: "✓ Validé" },
-  rejete: { cls: "bg-destructive/15 text-destructive", label: "✗ Rejeté" },
+  valide: { cls: "bg-success/15 text-success", label: "Validé" },
+  rejete: { cls: "bg-destructive/15 text-destructive", label: "Rejeté" },
 };
 
 /**
@@ -303,7 +303,7 @@ export const Factures = ({
       />
 
       <div className="bg-info/10 border-l-4 border-info rounded-md p-3 text-sm space-y-1">
-        <p>💡 Ce que fait l'application :</p>
+        <p>Ce que fait l'application :</p>
         <ul className="list-disc pl-4 space-y-0.5 text-xs text-muted-foreground">
           <li>Facture <b>validée</b> : écriture de vente au journal VE (4111 Clients / 70 Ventes / TVA : 4431 pour les ventes, 4438 en attente pour les services)</li>
           <li>Facture <b>payée</b> : encaissement en Banque (521) ou en Caisse (571), qui solde le client ; la TVA des services devient exigible (4432)</li>
@@ -320,7 +320,7 @@ export const Factures = ({
           )}
           {onAdd && (
             <Button variant="outline" onClick={() => setOcrOpen(true)} className="gap-1.5">
-            <Camera className="size-4" /> 📷 Importer par photo
+            <Camera className="size-4" /> Importer par photo
           </Button>
           )}
         </div>
@@ -332,7 +332,7 @@ export const Factures = ({
 
           {editingId == null && (
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 Numéro
               </Label>
               <div className="flex gap-2 mt-1 items-center">
@@ -365,13 +365,13 @@ export const Factures = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 Client *
               </Label>
               <Input value={client} onChange={(e) => setClient(e.target.value)} className="mt-1" />
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 Date *
               </Label>
               <Input
@@ -384,7 +384,7 @@ export const Factures = ({
           </div>
 
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-1 block">
+            <Label className="text-sm font-medium text-muted-foreground mb-1 block">
               Prestations *
             </Label>
             <LignesVente
@@ -400,7 +400,7 @@ export const Factures = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 Type d'activité *
               </Label>
               <Select value={activite} onValueChange={(v) => setActivite(v as ActiviteType)}>
@@ -417,7 +417,7 @@ export const Factures = ({
               </p>
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 Réduction (FCFA)
               </Label>
               <Input
@@ -428,7 +428,7 @@ export const Factures = ({
               />
             </div>
             <div>
-              <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Label className="text-sm font-medium text-muted-foreground">
                 Taxe de séjour (FCFA, facultative)
               </Label>
               <Input
@@ -455,7 +455,7 @@ export const Factures = ({
             >
               {/* En modification, la nature ne change pas : sinon une facture garderait un numéro sorti de la suite */}
               <Checkbox checked={proforma} onCheckedChange={(v) => setProforma(!!v)} disabled={editingId != null} />
-              <span className="text-sm font-medium">📋 Proforma</span>
+              <span className="text-sm font-medium">Proforma</span>
             </label>
           </div>
 
@@ -477,7 +477,7 @@ export const Factures = ({
 
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">
-              {editingId != null ? "✓ Enregistrer" : "✓ Créer"}
+              {editingId != null ? "Enregistrer" : "Créer"}
             </Button>
             <Button variant="outline" onClick={() => { setOpen(false); reset(); }} className="gap-1.5">
               <X className="size-4" /> Annuler
@@ -503,12 +503,12 @@ export const Factures = ({
                 : "border-l-4 border-l-info";
             const badge =
               f.statut === "payee"
-                ? { cls: "bg-success/15 text-success", label: "✓ Payée" }
+                ? { cls: "bg-success/15 text-success", label: "Payée" }
                 : f.statut === "annulee"
                 ? { cls: "bg-muted text-muted-foreground", label: "⊘ Annulée" }
                 : f.statut === "proforma"
-                ? { cls: "bg-warning/15 text-warning", label: "📋 Proforma" }
-                : { cls: "bg-info/15 text-info", label: "⏳ En attente" };
+                ? { cls: "bg-warning/15 text-warning", label: "Proforma" }
+                : { cls: "bg-info/15 text-info", label: "En attente" };
             const sv = f.statutValidation;
             const annulee = f.statut === "annulee";
             const dim = sv === "brouillon" || annulee ? "opacity-50" : "";

@@ -1,3 +1,4 @@
+import { Building2, Calculator, Home, LayoutDashboard, Package, Receipt, Users, Wallet } from "lucide-react";
 import { useState, useMemo, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -362,42 +363,42 @@ const Index = () => {
             <TabsList className={`tabs-scroll justify-start lg:grid ${gridCols} w-full mb-4 sm:mb-5 h-auto`}>
               {showDashboard && (
                 <TabsTrigger value="dashboard" className="py-2.5 text-sm font-semibold">
-                  📊 {t("tabs.dashboard")}
+                  <LayoutDashboard className="size-4 shrink-0 mr-1" aria-hidden="true" /> {t("tabs.dashboard")}
                 </TabsTrigger>
               )}
               {showCompta && (
                 <TabsTrigger value="compta" className="py-2.5 text-sm font-semibold">
-                  💰 {t("tabs.accounting")}
+                  <Wallet className="size-4 shrink-0 mr-1" aria-hidden="true" /> {t("tabs.accounting")}
                 </TabsTrigger>
               )}
               {showFisc && (
                 <TabsTrigger value="fisc" className="py-2.5 text-sm font-semibold">
-                  🧮 {t("tabs.tax")}
+                  <Calculator className="size-4 shrink-0 mr-1" aria-hidden="true" /> {t("tabs.tax")}
                 </TabsTrigger>
               )}
               {showCommercial && (
                 <TabsTrigger value="commercial" className="py-2.5 text-sm font-semibold">
-                  🧾 Commercial
+                  <Receipt className="size-4 shrink-0 mr-1" aria-hidden="true" /> Commercial
                 </TabsTrigger>
               )}
               {showStock && (
                 <TabsTrigger value="stock" className="py-2.5 text-sm font-semibold">
-                  📦 {t("tabs.stock")}
+                  <Package className="size-4 shrink-0 mr-1" aria-hidden="true" /> {t("tabs.stock")}
                 </TabsTrigger>
               )}
               {showImmo && (
                 <TabsTrigger value="immo" className="py-2.5 text-sm font-semibold">
-                  🏢 {t("tabs.fixed_assets")}
+                  <Building2 className="size-4 shrink-0 mr-1" aria-hidden="true" /> {t("tabs.fixed_assets")}
                 </TabsTrigger>
               )}
               {showGrh && (
                 <TabsTrigger value="grh" className="py-2.5 text-sm font-semibold">
-                  👥 {t("tabs.hr")}
+                  <Users className="size-4 shrink-0 mr-1" aria-hidden="true" /> {t("tabs.hr")}
                 </TabsTrigger>
               )}
               {showPortail && (
                 <TabsTrigger value="portail" className="py-2.5 text-sm font-semibold">
-                  🏠 Mon Portail
+                  <Home className="size-4 shrink-0 mr-1" aria-hidden="true" /> Mon Portail
                 </TabsTrigger>
               )}
             </TabsList>

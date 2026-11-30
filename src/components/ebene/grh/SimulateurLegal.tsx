@@ -1,3 +1,4 @@
+import { ClipboardList, HeartPulse, Receipt, Scale } from "lucide-react";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -83,7 +84,7 @@ const PeriodeEssaiSection = () => {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
-          📋 Section A — Période d'essai
+          <ClipboardList className="size-4 shrink-0" aria-hidden="true" /> Section A — Période d'essai
           <Badge variant="outline" className="text-xs font-normal">CCIT Art. 9</Badge>
         </CardTitle>
       </CardHeader>
@@ -185,7 +186,7 @@ const IndemniteMaladieSection = () => {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
-          🏥 Section B — Indemnité maladie
+          <HeartPulse className="size-4 shrink-0" aria-hidden="true" /> Section B — Indemnité maladie
           <Badge variant="outline" className="text-xs font-normal">CCIT Art. 14</Badge>
         </CardTitle>
       </CardHeader>
@@ -314,7 +315,7 @@ const CotisationsSocialesSection = () => {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
-          🧾 Section C — Cotisations sociales
+          <Receipt className="size-4 shrink-0" aria-hidden="true" /> Section C — Cotisations sociales
           <Badge variant="outline" className="text-xs font-normal">CNSS / AMU</Badge>
         </CardTitle>
       </CardHeader>
@@ -357,7 +358,7 @@ export const SimulateurLegal = () => {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-2 mb-1">
-        <h2 className="text-lg font-bold">⚖️ Simulateur légal</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold"><Scale className="size-4 shrink-0" aria-hidden="true" /> Simulateur légal</h2>
         <Badge variant="secondary" className="text-xs">Code du Travail togolais + CCIT</Badge>
       </div>
       <p className="text-sm text-muted-foreground -mt-3">

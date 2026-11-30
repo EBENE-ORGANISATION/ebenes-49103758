@@ -162,7 +162,7 @@ export const TauxImpots = ({ societeId, canEdit = false, caAnnuelHT }: Props) =>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Régime fiscal */}
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <Label className="text-sm font-medium text-muted-foreground">
             Régime fiscal *
           </Label>
           <Select
@@ -182,7 +182,7 @@ export const TauxImpots = ({ societeId, canEdit = false, caAnnuelHT }: Props) =>
 
         {/* Secteur d'activité */}
         <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <Label className="text-sm font-medium text-muted-foreground">
             Secteur d'activité *
           </Label>
           <Select
@@ -201,7 +201,7 @@ export const TauxImpots = ({ societeId, canEdit = false, caAnnuelHT }: Props) =>
 
         {/* TVA */}
         <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <Label className="text-sm font-medium text-muted-foreground">
             Assujetti TVA (18%)
           </Label>
           <div className="flex items-center gap-3 mt-1">
