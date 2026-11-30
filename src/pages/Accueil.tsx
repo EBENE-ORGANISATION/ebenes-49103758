@@ -1,8 +1,11 @@
-import { ArrowRight, BookOpen, Boxes, ChartNoAxesCombined, Check, FileText, FolderOpen, Landmark, Monitor, Package, ReceiptText, Smartphone, UserRound, Users } from "lucide-react";
+import { Check, Monitor, Smartphone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import tableauDeBord from "@/assets/accueil/tableau-de-bord.webp";
+import bulletins from "@/assets/accueil/bulletins.webp";
+import journal from "@/assets/accueil/journal.webp";
 import type fr from "@/i18n/locales/fr";
 
 const WHATSAPP = "22892450840";
@@ -15,8 +18,8 @@ type Contenu = typeof fr.accueil;
 const largeur = "mx-auto max-w-6xl px-5 sm:px-8";
 const espacement = "py-14 sm:py-20";
 const titreSection = "text-balance text-2xl font-semibold tracking-tight sm:text-4xl";
-const surtitre = "mb-3 text-xs font-semibold uppercase tracking-widest text-primary";
-const carte = "rounded-2xl border bg-card text-card-foreground";
+const capture = "w-full h-auto rounded-lg border max-w-[732px]";
+const carte = "rounded-2xl border bg-zinc-50 dark:bg-card text-card-foreground";
 const ancres = ["logiciel", "modules", "reperes", "contact"] as const;
 function Telechargements({ contenu, className }: { contenu: Contenu["telechargement"]; className?: string }) {
   const lien = "inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm";
@@ -29,8 +32,11 @@ function Telechargements({ contenu, className }: { contenu: Contenu["telechargem
   );
 }
 
-const iconesModules = [Users, BookOpen, Landmark, ReceiptText, Boxes, Package, ChartNoAxesCombined, UserRound, FolderOpen];
-const barresBulletin = ["w-20", "w-12", "w-16", "w-14"];
+const groupes = [
+  { id: "gestion", modules: [3, 4, 5, 6], capture: null },
+  { id: "personnel", modules: [0, 7], capture: { src: bulletins, hauteur: 497, alt: "bulletins" } },
+  { id: "comptabilite", modules: [1, 2, 8], capture: { src: journal, hauteur: 523, alt: "journal" } },
+] as const;
 
 function Navigation({ liens, libelle, className }: { liens: Contenu["navigation"]; libelle: string; className: string }) {
   return (
@@ -46,41 +52,6 @@ function Navigation({ liens, libelle, className }: { liens: Contenu["navigation"
         </button>
       ))}
     </nav>
-  );
-}
-
-function Bulletin({ contenu }: { contenu: Contenu["bulletin"] }) {
-  const pastille = "rounded-full px-2.5 py-1 text-xs font-semibold";
-  return (
-    <figure aria-label={contenu.libelle} className={`${carte} w-full max-w-md p-5 shadow-xl sm:p-7 lg:justify-self-end`}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-semibold">
-          <FileText aria-hidden="true" className="size-4 shrink-0 text-primary" />
-          {contenu.titre}
-        </div>
-        <span className={`${pastille} bg-primary/10 text-primary`}>{contenu.etats[1]}</span>
-      </div>
-      <ul className="mt-5 space-y-3 text-sm text-muted-foreground">
-        {contenu.lignes.map((ligne, index) => (
-          <li key={ligne} className="flex items-center justify-between gap-3">
-            {ligne}
-            <span aria-hidden="true" className={`h-2 shrink-0 rounded-full bg-muted-foreground/20 ${barresBulletin[index]}`} />
-          </li>
-        ))}
-      </ul>
-      <div className="mt-4 flex items-center justify-between gap-3 border-t pt-4 text-sm font-semibold">
-        {contenu.net}
-        <span aria-hidden="true" className="h-2.5 w-24 rounded-full bg-foreground" />
-      </div>
-      <ol className="mt-5 flex flex-wrap items-center gap-2">
-        {contenu.etats.map((etat, index) => (
-          <li key={etat} className="flex items-center gap-2">
-            {index > 0 && <ArrowRight aria-hidden="true" className="size-3 text-muted-foreground" />}
-            <span className={`${pastille} ${index === 1 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{etat}</span>
-          </li>
-        ))}
-      </ol>
-    </figure>
   );
 }
 
@@ -100,8 +71,8 @@ export default function Accueil() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b bg-background">
+    <div className="min-h-screen bg-white dark:bg-background text-foreground">
+      <header className="sticky top-0 z-20 border-b bg-white dark:bg-background">
         <div className={`${largeur} flex items-center justify-between gap-2 py-3 sm:gap-4`}>
           <img src="/branding/ebene-suite-logo.svg" alt={a.marque} className="h-9 w-auto min-w-0 object-contain sm:h-11 dark:hidden" />
           <img src="/branding/ebene-suite-logo-light.svg" alt={a.marque} className="hidden h-9 w-auto min-w-0 object-contain sm:h-11 dark:block" />
@@ -116,10 +87,9 @@ export default function Accueil() {
       </header>
 
       <main>
-        <section className="bg-muted/50">
+        <section className="bg-zinc-50 dark:bg-card">
           <div className={`${largeur} grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.2fr_1fr] lg:gap-12 lg:py-24`}>
             <div>
-              <p className={surtitre}>{a.surtitre}</p>
               <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{a.titre}</h1>
               <p className="mt-5 max-w-prose leading-relaxed text-muted-foreground">{a.intro}</p>
               <div className="mt-7 flex flex-wrap gap-3">
@@ -128,45 +98,44 @@ export default function Accueil() {
               </div>
               <Telechargements contenu={a.telechargement} className="mt-6 text-muted-foreground" />
             </div>
-            <Bulletin contenu={a.bulletin} />
+            <img src={tableauDeBord} width={732} height={518} alt={a.captures.tableauDeBord} decoding="async" className={capture} />
           </div>
         </section>
 
-        <div className="bg-foreground text-background dark:bg-card dark:text-card-foreground">
-          <ul className={`${largeur} grid gap-6 py-8 sm:grid-cols-3 sm:gap-8 sm:py-10`}>
-            {[a.modules.items.length, 3, 2].map((nombre, index) => (
-              <li key={nombre} className="flex items-baseline gap-3 sm:block">
-                <strong className="text-3xl font-bold sm:text-4xl">{nombre}</strong>
-                <p className="text-sm sm:mt-2">{a.chiffres[index]}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <section id="modules" aria-label={a.modules.libelle} className="scroll-mt-24 bg-muted/50">
+        <section id="modules" aria-label={a.modules.libelle} className="scroll-mt-24 bg-zinc-50 dark:bg-card">
           <div className={`${largeur} ${espacement}`}>
-            <p className={surtitre}>{a.modules.surtitre}</p>
             <h2 className={`${titreSection} max-w-2xl`}>{a.modules.titre}</h2>
             <p className="mt-4 max-w-prose text-muted-foreground">{a.modules.texte}</p>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {a.modules.items.map(({ titre, texte }, index) => {
-                const Icone = iconesModules[index];
-                return (
-                  <li key={titre} className={`${carte} p-5 sm:p-6`}>
-                    <Icone aria-hidden="true" className="mb-4 size-5 text-primary" />
-                    <h3 className="text-balance font-semibold">{titre}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{texte}</p>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="mt-8 space-y-8">
+              {groupes.map((groupe) => (
+                <div key={groupe.id} className="grid items-start gap-5 border-t pt-6 lg:grid-cols-2 lg:gap-8">
+                  <div className={groupe.capture ? undefined : "lg:col-span-2"}>
+                    <h3 className="text-xl font-semibold">{a.modules.groupes[groupe.id]}</h3>
+                    <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+                      {groupe.modules.map((index) => {
+                        const { titre, texte } = a.modules.items[index];
+                        return (
+                          <li key={titre} className="text-sm leading-relaxed">
+                            <strong>{titre}</strong>
+                            <p className="mt-1 text-muted-foreground">{texte}</p>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                  {groupe.capture && (
+                    <img src={groupe.capture.src} width={732} height={groupe.capture.hauteur}
+                      alt={a.captures[groupe.capture.alt]} loading="lazy" decoding="async" className={capture} />
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section id="logiciel" aria-labelledby="titre-logiciel" className="scroll-mt-24 border-y bg-card text-card-foreground">
+        <section id="logiciel" aria-labelledby="titre-logiciel" className="scroll-mt-24 border-y bg-zinc-50 dark:bg-card text-card-foreground">
           <div className={`${largeur} ${espacement} grid gap-8 md:grid-cols-2 md:gap-12`}>
             <div>
-              <p className={surtitre}>{a.logiciel.surtitre}</p>
               <h2 id="titre-logiciel" className={titreSection}>{a.marque}</h2>
               <p className="mt-4 max-w-prose text-muted-foreground">{a.logiciel.texte}</p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -201,9 +170,8 @@ export default function Accueil() {
           </ol>
         </section>
 
-        <section id="reperes" aria-labelledby="titre-reperes" className="scroll-mt-24 border-t bg-muted/50">
+        <section id="reperes" aria-labelledby="titre-reperes" className="scroll-mt-24 border-t bg-zinc-50 dark:bg-card">
           <div className={`${largeur} ${espacement}`}>
-            <p className={surtitre}>{a.reperes.surtitre}</p>
             <h2 id="titre-reperes" className={titreSection}>{a.reperes.titre}</h2>
             <p className="mt-4 text-muted-foreground">{a.reperes.texte}</p>
             <div className="mt-8 grid items-start gap-5 md:grid-cols-[1.1fr_1fr]">

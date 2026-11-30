@@ -11,9 +11,8 @@ const fr = {
     erreur: "Impossible d’enregistrer votre acceptation. Veuillez réessayer.",
   },
   accueil: {
-    surtitre: "Logiciel de gestion · Lomé, Togo",
     titre: "RH, paie, comptabilité SYSCOHADA et fiscalité togolaise, au même endroit.",
-    intro: "Ébène Suite réunit la paie, la comptabilité, les déclarations fiscales, le stock et la facturation des PME togolaises, sur ordinateur, navigateur et téléphone Android.",
+    intro: "Ébène Suite réunit la paie, la comptabilité, les déclarations fiscales, le stock et la facturation des PME togolaises, sur ordinateur, navigateur et téléphone Android, en français et en anglais.",
     navigation: {
       logiciel: "Logiciel",
       modules: "Modules",
@@ -23,21 +22,13 @@ const fr = {
     navigationPrincipale: "Navigation principale",
     navigationPied: "Navigation de pied de page",
     telechargement: { titre: "Télécharger l'application", android: "Android (.apk)", windows: "Windows (.exe)" },
-    bulletin: {
-      libelle: "Exemple de bulletin de paie",
-      titre: "Bulletin de paie",
-      lignes: [
-        "Salaire de base",
-        "Heures supplémentaires",
-        "CNSS et AMU salarié",
-        "IRPP",
-      ],
-      net: "Net à payer",
-      etats: ["Brouillon","Validé","Payé"],
+    captures: {
+      tableauDeBord: "Tableau de bord avec indicateurs et répartition du chiffre d'affaires par activité",
+      bulletins: "Liste des bulletins de paie du mois",
+      journal: "Journal comptable avec une écriture de paie dépliée",
     },
-    chiffres: ["modules reliés entre eux","plateformes : navigateur, Windows, Android","langues : français et anglais"],
     modules: {
-      surtitre: "Les modules",
+      groupes: { gestion: "Gestion", personnel: "Personnel", comptabilite: "Comptabilité et fiscalité" },
       libelle: "Ce que fait Ébène Suite",
       titre: "Un seul logiciel pour la paie, la comptabilité et le fiscal",
       texte: "Les modules partagent les données utiles à la gestion de votre entreprise.",
@@ -54,7 +45,6 @@ const fr = {
       ],
     },
     logiciel: {
-      surtitre: "Le logiciel",
       texte: "Conçu à Lomé pour les règles togolaises, sur ordinateur Windows, navigateur et Android.",
       atouts: [
         ["Plusieurs sociétés sur un même compte",", avec des données cloisonnées pour chacune"],
@@ -68,7 +58,6 @@ const fr = {
       windows: "Télécharger pour Windows",
     },
     reperes: {
-      surtitre: "Repères",
       titre: "Repères Togo : les taux à connaître",
       texte: "Les taux de cotisations sociales appliqués par défaut dans Ébène Suite.",
       tableau: "Cotisations sociales",

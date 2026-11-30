@@ -57,6 +57,38 @@ describe("Accueil", () => {
     ]);
   });
 
+  it.each([
+    ["fr", /Tableau de bord.*chiffre d'affaires/, /bulletins de paie du mois/, /Journal comptable.*écriture de paie/],
+    ["en", /Dashboard.*revenue/, /monthly payslips/, /Accounting journal.*payroll entry/],
+  ] as const)("affiche trois captures avec des alternatives en %s", async (langue, ...alternatives) => {
+    await i18n.changeLanguage(langue);
+    monter();
+    const captures = screen.getByRole("main").querySelectorAll("img");
+    expect(captures).toHaveLength(3);
+    alternatives.forEach((alternative, index) => {
+      expect(captures[index]).toHaveAccessibleName(alternative);
+    });
+  });
+
+  it.each([
+    ["fr", /^(Les modules|Le logiciel|Repères)$/i],
+    ["en", /^(The modules|The software|At a glance)$/i],
+  ] as const)("retire les anciens surtitres en %s", async (langue, surtitres) => {
+    await i18n.changeLanguage(langue);
+    monter();
+    expect(screen.queryAllByText(surtitres)).toHaveLength(0);
+    expect(screen.queryAllByText(/^accueil\..*surtitre$/)).toHaveLength(0);
+  });
+
+  it("propose les téléchargements Android et Windows", () => {
+    monter();
+    for (const [nom, chemin] of [["Android (.apk)", "/apk"], ["Windows (.exe)", "/windows"]]) {
+      const liens = screen.getAllByRole("link", { name: nom });
+      expect(liens).toHaveLength(2);
+      liens.forEach((lien) => expect(lien).toHaveAttribute("href", chemin));
+    }
+  });
+
   it("fait défiler jusqu’aux modules sans changer la route", () => {
     monter();
     const cible = document.getElementById("modules");

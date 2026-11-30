@@ -13,9 +13,8 @@ const en: Translation = {
     erreur: "We couldn't save your acceptance. Please try again.",
   },
   accueil: {
-    surtitre: "Business management software · Lomé, Togo",
     titre: "HR, payroll, SYSCOHADA accounting and Togolese taxes in one place.",
-    intro: "Ébène Suite brings payroll, accounting, tax returns, inventory and invoicing together for Togolese small and medium-sized businesses, on desktop, in your browser and on Android phones.",
+    intro: "Ébène Suite brings payroll, accounting, tax returns, inventory and invoicing together for Togolese small and medium-sized businesses, on desktop, in your browser and on Android phones, in French and English.",
     navigation: {
       logiciel: "Software",
       modules: "Modules",
@@ -25,21 +24,13 @@ const en: Translation = {
     navigationPrincipale: "Main navigation",
     navigationPied: "Footer navigation",
     telechargement: { titre: "Download the app", android: "Android (.apk)", windows: "Windows (.exe)" },
-    bulletin: {
-      libelle: "Example payslip",
-      titre: "Payslip",
-      lignes: [
-        "Base salary",
-        "Overtime",
-        "Employee CNSS and AMU",
-        "IRPP",
-      ],
-      net: "Net pay",
-      etats: ["Draft","Validated","Paid"],
+    captures: {
+      tableauDeBord: "Dashboard with key figures and a revenue breakdown by activity",
+      bulletins: "List of monthly payslips",
+      journal: "Accounting journal with an expanded payroll entry",
     },
-    chiffres: ["connected modules","platforms: browser, Windows, Android","languages: French and English"],
     modules: {
-      surtitre: "The modules",
+      groupes: { gestion: "Business management", personnel: "Personnel", comptabilite: "Accounting and tax" },
       libelle: "What Ébène Suite does",
       titre: "One application for payroll, accounting and tax",
       texte: "The modules share the data you use to run your business.",
@@ -56,7 +47,6 @@ const en: Translation = {
       ],
     },
     logiciel: {
-      surtitre: "The software",
       texte: "Designed in Lomé for Togolese rules, on Windows, in your browser and on Android.",
       atouts: [
         ["Multiple companies on one account",", with separate data for each"],
@@ -70,7 +60,6 @@ const en: Translation = {
       windows: "Download for Windows",
     },
     reperes: {
-      surtitre: "At a glance",
       titre: "Togo at a glance: contribution rates",
       texte: "The social contribution rates Ébène Suite applies by default.",
       tableau: "Social contributions",
