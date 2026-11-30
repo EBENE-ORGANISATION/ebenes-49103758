@@ -1,3 +1,5 @@
+import type { Resultat } from "@/hooks/useEbeneStoreRemote";
+import { toast } from "sonner";
 import { useCallback, useState } from "react";
 import { ecrituresPaie } from "@/lib/ecrituresPaie";
 import { supabase } from "@/lib/supabase";
@@ -156,17 +158,23 @@ export const useBulletinsPaie = (societeId: string | null) => {
   const validerBulletin = useCallback(
     async (id: string): Promise<boolean> => {
       if (!societeId) return false;
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("bulletins_paie")
         .update({ statut: "valide" })
         .eq("id", id)
-        .eq("societe_id", societeId);
-      if (!error) {
-        setBulletins((prev) =>
-          prev.map((b) => (b.id === id ? { ...b, statut: "valide" } : b))
-        );
+        .eq("societe_id", societeId)
+        .eq("statut", "brouillon")
+        .select("id");
+      if (!error && !data?.length) {
+        toast.error("Bulletin déjà validé, payé ou modifié ailleurs : rechargez la page");
+        return false;
       }
-      return !error;
+      if (error) {
+        toast.error("Erreur lors de la validation");
+        return false;
+      }
+      setBulletins((prev) => prev.map((b) => (b.id === id ? { ...b, statut: "valide" } : b)));
+      return true;
     },
     [societeId]
   );
@@ -174,28 +182,30 @@ export const useBulletinsPaie = (societeId: string | null) => {
   const payerBulletin = useCallback(
     async (
       id: string,
-      addTransaction: (annee: number, mois: number, t: Omit<Transaction, "id">) => void,
-      addEcriture?: (annee: number, mois: number, e: Omit<EcritureComptable, "id">) => void,
+      addTransaction: (annee: number, mois: number, t: Omit<Transaction, "id">) => Promise<Resultat>,
+      addEcriture?: (annee: number, mois: number, e: Omit<EcritureComptable, "id">) => Promise<boolean>,
       /** Activité de l'employé : la paie y est comptée (null : sans activité). */
       activiteId: string | null = null,
-    ): Promise<boolean> => {
-      if (!societeId) return false;
+    ): Promise<{ paye: boolean; comptaComplete: boolean }> => {
+      if (!societeId) return { paye: false, comptaComplete: false };
       const bulletin = bulletins.find((b) => b.id === id);
-      if (!bulletin) return false;
+      if (!bulletin) return { paye: false, comptaComplete: false };
 
       const paidAt = new Date().toISOString();
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("bulletins_paie")
         .update({ statut: "paye", paid_at: paidAt })
         .eq("id", id)
-        .eq("societe_id", societeId);
-      if (error) return false;
+        .eq("societe_id", societeId)
+        .eq("statut", "valide")
+        .select("id");
+      if (error || !data?.length) return { paye: false, comptaComplete: false };
 
       // Intégration comptable, à la date du paiement : la trésorerie ne voit
       // sortir que le net versé ; cotisations et IRPP restent dus (431, 433,
       // 447) jusqu'à leur reversement.
       const datePaiement = todayISO();
-      addTransaction(bulletin.annee, bulletin.mois, {
+      const transaction = await addTransaction(bulletin.annee, bulletin.mois, {
         date: datePaiement,
         desc: `Salaire net — ${bulletin.employe_nom} (${bulletin.mois}/${bulletin.annee})`,
         type: "d",
@@ -204,10 +214,12 @@ export const useBulletinsPaie = (societeId: string | null) => {
         auto: true,
         statut: "valide",
         activiteId,
-      });
-      if (addEcriture) {
-        ecrituresPaie(bulletin, datePaiement).forEach((e) => addEcriture(bulletin.annee, bulletin.mois, { ...e, activiteId }));
-      }
+      }).catch(() => "echec" as const);
+      const pieces = ecrituresPaie(bulletin, datePaiement);
+      const ecritures = await Promise.allSettled(pieces.map(async (e) =>
+        addEcriture?.(bulletin.annee, bulletin.mois, { ...e, activiteId }),
+      ));
+      const comptaComplete = transaction === "ok" && ecritures.every((r) => r.status === "fulfilled" && r.value === true);
 
       // Email via Edge Function (best-effort)
       supabase.functions
@@ -224,7 +236,7 @@ export const useBulletinsPaie = (societeId: string | null) => {
           b.id === id ? { ...b, statut: "paye", paid_at: paidAt } : b
         )
       );
-      return true;
+      return { paye: true, comptaComplete };
     },
     [bulletins, societeId]
   );

@@ -1,3 +1,4 @@
+import type { Resultat } from "@/hooks/useEbeneStoreRemote";
 import { useEffect, useMemo, useState } from "react";
 import {
   Article, CategorieArticle, Fournisseur, MoisData, MouvementStock,
@@ -8,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRightLeft, Scale, Plus, Trash2, ArrowDownToLine, ArrowUpFromLine, AlertTriangle, Pencil, X, ClipboardList, Save, Truck, Tag, Package, BookOpen } from "lucide-react";
+import { Loader2, ArrowRightLeft, Scale, Plus, Trash2, ArrowDownToLine, ArrowUpFromLine, AlertTriangle, Pencil, X, ClipboardList, Save, Truck, Tag, Package, BookOpen } from "lucide-react";
 import { StatCard } from "./StatCard";
 import { ActiviteSelect } from "./ActiviteSelect";
 import { useActiviteFilter } from "@/hooks/useActiviteFilter";
@@ -30,20 +31,20 @@ interface Props {
   articles: Article[];
   fournisseurs: Fournisseur[];
   categories: CategorieArticle[];
-  onAddArticle?: (a: Omit<Article, "id">) => void;
-  onUpdateArticle?: (id: number, patch: Partial<Article>) => void;
+  onAddArticle?: (a: Omit<Article, "id">) => Promise<boolean>;
+  onUpdateArticle?: (id: number, patch: Partial<Article>) => Promise<boolean>;
   onRemoveArticle?: (id: number) => void;
-  onAddFournisseur?: (f: Omit<Fournisseur, "id">) => void;
-  onUpdateFournisseur?: (id: number, patch: Partial<Omit<Fournisseur, "id">>) => void;
+  onAddFournisseur?: (f: Omit<Fournisseur, "id">) => Promise<boolean>;
+  onUpdateFournisseur?: (id: number, patch: Partial<Omit<Fournisseur, "id">>) => Promise<boolean>;
   onRemoveFournisseur?: (id: number) => void;
   onAddCategorie?: (nom: string) => void;
   onRemoveCategorie?: (id: number) => void;
-  onAddMouvement?: (annee: number, mois: number, m: Omit<MouvementStock, "id">) => number;
+  onAddMouvement?: (annee: number, mois: number, m: Omit<MouvementStock, "id">) => Promise<boolean>;
   /** Entrée achetée : mouvement + dépense d'achat (et ses écritures). */
-  onAddEntreeAchat?: (annee: number, mois: number, m: Omit<MouvementStock, "id">, achat: AchatStock) => void;
+  onAddEntreeAchat?: (annee: number, mois: number, m: Omit<MouvementStock, "id">, achat: AchatStock) => Promise<Resultat>;
   onRemoveMouvement?: (annee: number, mois: number, id: number) => void;
   /** Transfert de stock vers une autre activité. */
-  onTransferer?: (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }) => void;
+  onTransferer?: (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }) => Promise<Resultat>;
   /** Constate la valeur du stock de fin de mois en comptabilité (chef compta). */
   onConstaterStock?: (annee: number, mois: number) => void;
   /** Seuls les chefs (compta ou admin) peuvent supprimer */
@@ -169,7 +170,7 @@ const ArticlesPanel = ({
   articles, fournisseurs, categories, onAdd, onUpdate, onRemove, isChefCompta,
 }: {
   articles: Article[]; fournisseurs: Fournisseur[]; categories: CategorieArticle[];
-  onAdd?: (a: Omit<Article, "id">) => void; onUpdate?: (id: number, p: Partial<Article>) => void; onRemove?: (id: number) => void;
+  onAdd?: (a: Omit<Article, "id">) => Promise<boolean>; onUpdate?: (id: number, p: Partial<Article>) => Promise<boolean>; onRemove?: (id: number) => void;
   isChefCompta?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
@@ -193,15 +194,22 @@ const ArticlesPanel = ({
   };
 
   const activiteObligatoire = useActiviteObligatoire();
-  const submit = () => {
+  const [enCours, setEnCours] = useState(false);
+  const submit = async () => {
     if (activiteObligatoire && !form.activiteId) return toast.error(MESSAGE_ACTIVITE_OBLIGATOIRE);
     if (!form.reference.trim()) return toast.error("Référence obligatoire");
     if (!form.designation.trim()) return toast.error("Désignation obligatoire");
-    if (editing) onUpdate?.(editing.id, form); else onAdd?.(form);
-    setForm(empty);
-    setEditing(null);
-    setOpen(false);
-    toast.success(editing ? "Article modifié" : "Article créé");
+    if (enCours) return;
+    setEnCours(true);
+    try {
+      if (!(editing ? await onUpdate?.(editing.id, form) : await onAdd?.(form))) return;
+      setForm(empty);
+      setEditing(null);
+      setOpen(false);
+      toast.success(editing ? "Article modifié" : "Article créé");
+    } finally {
+      setEnCours(false);
+    }
   };
 
   return (
@@ -251,7 +259,7 @@ const ArticlesPanel = ({
             <ActiviteSelect value={form.activiteId} onChange={(id) => setForm({ ...form, activiteId: id })} allowNone={false} />
           </div>
           <div className="flex gap-2">
-            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">Enregistrer</Button>
+            <Button onClick={submit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
             <Button variant="outline" onClick={() => { setOpen(false); setEditing(null); }} className="gap-1.5"><X className="size-4" /> Annuler</Button>
           </div>
         </div>
@@ -326,9 +334,9 @@ const MouvementsPanel = ({
 }: {
   annee: number; mois: number; mouvements: MouvementStock[]; articles: Article[];
   fournisseurs: Fournisseur[];
-  onAdd?: (annee: number, mois: number, m: Omit<MouvementStock, "id">) => number;
-  onAddAchat?: (annee: number, mois: number, m: Omit<MouvementStock, "id">, achat: AchatStock) => void;
-  onTransferer?: (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }) => void;
+  onAdd?: (annee: number, mois: number, m: Omit<MouvementStock, "id">) => Promise<boolean>;
+  onAddAchat?: (annee: number, mois: number, m: Omit<MouvementStock, "id">, achat: AchatStock) => Promise<Resultat>;
+  onTransferer?: (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }) => Promise<Resultat>;
   onRemove?: (annee: number, mois: number, id: number) => void;
   isChefCompta?: boolean;
 }) => {
@@ -350,42 +358,56 @@ const MouvementsPanel = ({
   const [achatAvecTva, setAchatAvecTva] = useState(true);
   const [fournisseurAchat, setFournisseurAchat] = useState("");
 
-  const submit = () => {
-    const aId = parseInt(articleId, 10);
-    const q = parseFloat(quantite);
-    if (!aId) return toast.error("Article obligatoire");
-    if (isNaN(q) || q < 0) return toast.error("Quantité invalide");
-    if (type !== "ajustement" && q <= 0) return toast.error("Quantité doit être > 0");
-    // Contrôle immédiat (le stock est revérifié en base à l'enregistrement)
-    const art = articles.find((a) => a.id === aId);
-    if ((type === "sortie" || type === "transfert") && art && q > art.stock) {
-      return toast.error(`Stock insuffisant : ${art.stock} ${art.unite} disponible(s).`);
-    }
-    if (type === "transfert") {
-      if (!activiteDestination) return toast.error("Activité de destination obligatoire");
-      if (art && activiteDestination === art.activiteId) return toast.error("Choisissez une autre activité que celle de l'article.");
-      onTransferer?.(annee, mois, { articleId: aId, quantite: q, activiteDestination, date, reference: reference.trim() || undefined });
-      setArticleId(""); setQuantite(""); setReference(""); setActiviteDestination("");
+  const [enCours, setEnCours] = useState(false);
+  const submit = async () => {
+    if (enCours) return;
+    setEnCours(true);
+    try {
+      const aId = parseInt(articleId, 10);
+      const q = parseFloat(quantite);
+      if (!aId) return toast.error("Article obligatoire");
+      if (isNaN(q) || q < 0) return toast.error("Quantité invalide");
+      if (type !== "ajustement" && q <= 0) return toast.error("Quantité doit être > 0");
+      // Contrôle immédiat (le stock est revérifié en base à l'enregistrement)
+      const art = articles.find((a) => a.id === aId);
+      if ((type === "sortie" || type === "transfert") && art && q > art.stock) {
+        return toast.error(`Stock insuffisant : ${art.stock} ${art.unite} disponible(s).`);
+      }
+      if (type === "transfert") {
+        if (!activiteDestination) return toast.error("Activité de destination obligatoire");
+        if (art && activiteDestination === art.activiteId) return toast.error("Choisissez une autre activité que celle de l'article.");
+        const resultat = await onTransferer?.(annee, mois, { articleId: aId, quantite: q, activiteDestination, date, reference: reference.trim() || undefined });
+        if (!resultat || resultat === "echec") return;
+        if (resultat === "ok") {
+          const destination = activitesActives.find((a) => a.id === activiteDestination);
+          toast.success(destination ? "Transfert vers " + destination.nom + " enregistré." : "Transfert enregistré.");
+        }
+        setArticleId(""); setQuantite(""); setReference(""); setActiviteDestination("");
+        setOpen(false);
+        return;
+      }
+      const mvt: Omit<MouvementStock, "id"> = {
+        date, articleId: aId, type, quantite: q,
+        prixUnitaire: type === "entree" ? parseFloat(pu) || 0 : undefined,
+        motif: motif.trim() || undefined,
+        reference: reference.trim() || undefined,
+      };
+      if (type === "entree" && comptabiliser && onAddAchat) {
+        if (!(parseFloat(pu) > 0)) return toast.error("Prix unitaire d'achat obligatoire pour comptabiliser l'achat.");
+        const resultat = await onAddAchat(annee, mois, mvt, {
+          compte: compteAchat, tresorerie: payeSur, avecTva: achatAvecTva, fournisseur: fournisseurAchat,
+        });
+        if (resultat === "echec") return;
+        if (resultat === "ok") toast.success("Entrée en stock et dépense d’achat enregistrées (dépense à valider par le chef comptable).");
+      } else {
+        if (!(await onAdd?.(annee, mois, mvt))) return;
+        toast.success("Mouvement enregistré");
+      }
+      setArticleId(""); setQuantite(""); setPu(""); setMotif(""); setReference("");
       setOpen(false);
-      return;
+    } finally {
+      setEnCours(false);
     }
-    const mvt: Omit<MouvementStock, "id"> = {
-      date, articleId: aId, type, quantite: q,
-      prixUnitaire: type === "entree" ? parseFloat(pu) || 0 : undefined,
-      motif: motif.trim() || undefined,
-      reference: reference.trim() || undefined,
-    };
-    if (type === "entree" && comptabiliser && onAddAchat) {
-      if (!(parseFloat(pu) > 0)) return toast.error("Prix unitaire d'achat obligatoire pour comptabiliser l'achat.");
-      onAddAchat(annee, mois, mvt, {
-        compte: compteAchat, tresorerie: payeSur, avecTva: achatAvecTva, fournisseur: fournisseurAchat,
-      });
-    } else {
-      onAdd?.(annee, mois, mvt);
-      toast.success("Mouvement enregistré");
-    }
-    setArticleId(""); setQuantite(""); setPu(""); setMotif(""); setReference("");
-    setOpen(false);
   };
 
   const sorted = [...mouvements].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
@@ -499,7 +521,7 @@ const MouvementsPanel = ({
             <Lab label="Motif" full><Input value={motif} onChange={(e) => setMotif(e.target.value)} /></Lab>
           </div>
           <div className="flex gap-2">
-            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">Enregistrer</Button>
+            <Button onClick={submit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
             <Button variant="outline" onClick={() => setOpen(false)} className="gap-1.5"><X className="size-4" /> Annuler</Button>
           </div>
         </div>
@@ -561,8 +583,8 @@ const FournisseursPanel = ({
   fournisseurs, onAdd, onUpdate, onRemove, isChefCompta,
 }: {
   fournisseurs: Fournisseur[];
-  onAdd?: (f: Omit<Fournisseur, "id">) => void;
-  onUpdate?: (id: number, patch: Partial<Omit<Fournisseur, "id">>) => void;
+  onAdd?: (f: Omit<Fournisseur, "id">) => Promise<boolean>;
+  onUpdate?: (id: number, patch: Partial<Omit<Fournisseur, "id">>) => Promise<boolean>;
   onRemove?: (id: number) => void;
   isChefCompta?: boolean;
 }) => {
@@ -573,12 +595,19 @@ const FournisseursPanel = ({
   const [editId, setEditId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState<Omit<Fournisseur, "id">>(empty);
 
-  const submitAdd = () => {
+  const [enCours, setEnCours] = useState(false);
+  const submitAdd = async () => {
     if (!form.nom.trim()) return toast.error("Nom obligatoire");
-    onAdd?.(form);
-    setForm(empty);
-    setOpenAdd(false);
-    toast.success("Fournisseur créé");
+    if (enCours) return;
+    setEnCours(true);
+    try {
+      if (!(await onAdd?.(form))) return;
+      setForm(empty);
+      setOpenAdd(false);
+      toast.success("Fournisseur créé");
+    } finally {
+      setEnCours(false);
+    }
   };
 
   const startEdit = (f: Fournisseur) => {
@@ -587,12 +616,18 @@ const FournisseursPanel = ({
     setOpenAdd(false); // ferme le formulaire d'ajout si ouvert
   };
 
-  const submitEdit = () => {
+  const submitEdit = async () => {
     if (!editForm.nom.trim()) return toast.error("Nom obligatoire");
     if (editId === null) return;
-    onUpdate?.(editId, editForm);
-    setEditId(null);
-    toast.success("Fournisseur mis à jour");
+    if (enCours) return;
+    setEnCours(true);
+    try {
+      if (!(await onUpdate?.(editId, editForm))) return;
+      setEditId(null);
+      toast.success("Fournisseur mis à jour");
+    } finally {
+      setEnCours(false);
+    }
   };
 
   const cancelEdit = () => setEditId(null);
@@ -615,8 +650,8 @@ const FournisseursPanel = ({
             <Lab label="Adresse" full><Input value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} /></Lab>
           </div>
           <div className="flex gap-2">
-            <Button onClick={submitAdd} className="bg-success text-success-foreground hover:bg-success/90 gap-1.5">
-              <Save className="size-4" /> Enregistrer
+            <Button onClick={submitAdd} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90 gap-1.5">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+              {!enCours && <Save className="size-4" />} Enregistrer
             </Button>
             <Button variant="outline" onClick={() => { setOpenAdd(false); setForm(empty); }} className="gap-1.5">
               <X className="size-4" /> Annuler
@@ -659,8 +694,8 @@ const FournisseursPanel = ({
                     <Lab label="Adresse" full><Input value={editForm.adresse} onChange={(e) => setEditForm({ ...editForm, adresse: e.target.value })} /></Lab>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={submitEdit} className="bg-success text-success-foreground hover:bg-success/90 gap-1.5">
-                      <Save className="size-4" /> Sauvegarder
+                    <Button size="sm" onClick={submitEdit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90 gap-1.5">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                      {!enCours && <Save className="size-4" />} Sauvegarder
                     </Button>
                     <Button size="sm" variant="outline" onClick={cancelEdit} className="gap-1.5">
                       <X className="size-4" /> Annuler
@@ -758,7 +793,7 @@ const InventaireModal = ({
 }: {
   open: boolean; onOpenChange: (v: boolean) => void;
   articles: Article[]; annee: number; mois: number;
-  onAdd?: (annee: number, mois: number, m: Omit<MouvementStock, "id">) => number;
+  onAdd?: (annee: number, mois: number, m: Omit<MouvementStock, "id">) => Promise<boolean>;
 }) => {
   const [date, setDate] = useState(todayISO());
   const [valeurs, setValeurs] = useState<Record<number, string>>({});
@@ -767,17 +802,22 @@ const InventaireModal = ({
   const { currentSociete } = useTenant();
   const { activitesActives } = useActivites(currentSociete?.id ?? null);
 
+  const [confirmes, setConfirmes] = useState<number[]>([]);
+
   // Formulaire vide à chaque ouverture
   useEffect(() => {
     if (open) {
       setValeurs({});
+      setConfirmes([]);
       setDate(todayISO());
       setReference(`INV-${todayISO()}`);
     }
   }, [open]);
 
+
   const ecarts = useMemo(() => {
     return articles
+      .filter((a) => !confirmes.includes(a.id))
       .map((a) => {
         const raw = valeurs[a.id];
         if (raw === undefined || raw === "") return null;
@@ -786,7 +826,7 @@ const InventaireModal = ({
         return { article: a, physique: n, ecart: n - a.stock };
       })
       .filter((x): x is { article: Article; physique: number; ecart: number } => x !== null);
-  }, [valeurs, articles]);
+  }, [valeurs, articles, confirmes]);
 
   const stats = useMemo(() => {
     const compt = ecarts.length;
@@ -795,29 +835,44 @@ const InventaireModal = ({
     return { compt, aj, ecartTotal };
   }, [ecarts]);
 
-  const valider = () => {
-    if (ecarts.length === 0) return toast.error("Aucun article saisi");
+  const [enCours, setEnCours] = useState(false);
+
+  const valider = async () => {
+    if (!confirmes.length && ecarts.length === 0) return toast.error("Aucun article saisi");
     const negatif = ecarts.find((e) => e.physique < 0);
     if (negatif) return toast.error(`Stock physique négatif pour ${negatif.article.designation} : un stock compté ne peut pas être négatif.`);
-    let nb = 0;
-    ecarts.forEach((e) => {
-      if (e.ecart === 0) return;
-      onAdd?.(annee, mois, {
-        date,
-        articleId: e.article.id,
-        type: "ajustement",
-        quantite: e.physique,
-        motif: `Inventaire ${reference} (écart : ${e.ecart > 0 ? "+" : ""}${e.ecart})`,
-        reference,
-      });
-      nb++;
-    });
-    toast.success(`Inventaire validé — ${nb} ajustement(s) créé(s)`);
-    onOpenChange(false);
+    if (enCours) return;
+    setEnCours(true);
+    try {
+      const aEnvoyer = ecarts.filter((e) => e.ecart !== 0);
+      const echecs: string[] = [];
+      const faits = [...confirmes];
+      for (const e of aEnvoyer) {
+        const ok = await onAdd?.(annee, mois, {
+          date,
+          articleId: e.article.id,
+          type: "ajustement",
+          quantite: e.physique,
+          motif: `Inventaire ${reference} (écart : ${e.ecart > 0 ? "+" : ""}${e.ecart})`,
+          reference,
+        });
+        if (ok) faits.push(e.article.id);
+        else echecs.push(e.article.designation);
+      }
+      setConfirmes(faits);
+      if (echecs.length) {
+        toast.error(faits.length + " sur " + (faits.length + echecs.length) + " enregistrés, " + echecs.length + " en échec (articles " + echecs.join(", ") + ") : relancez la validation");
+        return;
+      }
+      toast.success("Inventaire validé — " + faits.length + " ajustement(s)");
+      onOpenChange(false);
+    } finally {
+      setEnCours(false);
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(v) => { if (!enCours) onOpenChange(v); }}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl flex items-center gap-2">
@@ -861,7 +916,8 @@ const InventaireModal = ({
                 {articles.map((a) => {
                   const raw = valeurs[a.id] ?? "";
                   const n = parseFloat(raw);
-                  const ecart = !isNaN(n) ? n - a.stock : null;
+                  const confirme = confirmes.includes(a.id);
+                  const ecart = !confirme && !isNaN(n) ? n - a.stock : null;
                   return (
                     <tr key={a.id} className="border-t border-border">
                       <td className="py-2 px-3">
@@ -878,12 +934,13 @@ const InventaireModal = ({
                           min="0"
                           aria-label={`Stock physique de ${a.designation}`}
                           value={raw}
+                          disabled={enCours || confirme}
                           onChange={(e) => setValeurs({ ...valeurs, [a.id]: e.target.value })}
                           className="h-8 w-24 ml-auto text-right"
                         />
                       </td>
                       <td className={`py-2 px-3 text-right amount ${ecart === null ? "text-muted-foreground" : ecart === 0 ? "" : ecart > 0 ? "text-success" : "text-destructive"}`}>
-                        {ecart === null ? "—" : ecart > 0 ? `+${ecart}` : ecart}
+                        {confirme ? "Enregistré" : ecart === null ? "—" : ecart > 0 ? `+${ecart}` : ecart}
                       </td>
                     </tr>
                   );
@@ -894,11 +951,11 @@ const InventaireModal = ({
         )}
 
         <div className="flex gap-2 justify-end mt-4">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="gap-1.5">
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={enCours} className="gap-1.5">
             <X className="size-4" /> Annuler
           </Button>
-          <Button onClick={valider} className="gap-1.5 bg-success text-success-foreground hover:bg-success/90">
-            <Save className="size-4" /> Valider l'inventaire
+          <Button onClick={valider} disabled={enCours} className="gap-1.5 bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            {!enCours && <Save className="size-4" />} Valider l'inventaire
           </Button>
         </div>
       </DialogContent>

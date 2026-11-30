@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { todayISO, dateFr } from "@/lib/ebene-utils";
@@ -13,7 +13,7 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   historique: TauxFiscaux[];
-  onAjouter: (t: TauxFiscaux) => void;
+  onAjouter: (t: TauxFiscaux) => Promise<boolean>;
   onSupprimer: (dateEffet: string) => void;
 }
 
@@ -34,11 +34,18 @@ export const TauxHistoriqueDialog = ({ open, onOpenChange, historique, onAjouter
   const last = historique[historique.length - 1] || TAUX_DEFAUT;
   const [taux, setTaux] = useState<TauxFiscaux>({ ...last, dateEffet: todayISO() });
 
-  const submit = () => {
+  const [enCours, setEnCours] = useState(false);
+  const submit = async () => {
     if (!taux.dateEffet) return toast.error(t("taux.err_date"));
-    onAjouter(taux);
-    setShowForm(false);
-    toast.success(t("taux.save_ok"));
+    if (enCours) return;
+    setEnCours(true);
+    try {
+      if (!(await onAjouter(taux))) return;
+      setShowForm(false);
+      toast.success(t("taux.save_ok"));
+    } finally {
+      setEnCours(false);
+    }
   };
 
   const upd = <K extends keyof TauxFiscaux>(k: K, v: TauxFiscaux[K]) => setTaux((p) => ({ ...p, [k]: v }));
@@ -108,7 +115,7 @@ export const TauxHistoriqueDialog = ({ open, onOpenChange, historique, onAjouter
               </div>
               <p className="text-xs italic text-muted-foreground">{t("taux.decimal_hint")}</p>
               <div className="flex gap-2">
-                <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">{t("taux.save")}</Button>
+                <Button onClick={submit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{t("taux.save")}</Button>
                 <Button variant="ghost" onClick={() => setShowForm(false)}>{t("taux.cancel")}</Button>
               </div>
             </div>

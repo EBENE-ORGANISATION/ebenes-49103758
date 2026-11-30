@@ -473,7 +473,7 @@ const Index = () => {
                   : () => toast.error(tp("fisc_params"))}
                 donneesMensuelles={store.donneesConsolidees}
                 tauxHistorique={store.tauxHistorique}
-                onAjouterTaux={fiscWrite ? store.ajouterTaux : () => toast.error(tp("fisc_taux_modify"))}
+                onAjouterTaux={fiscWrite ? store.ajouterTaux : async () => { toast.error(tp("fisc_taux_modify")); return false; }}
                 onSupprimerTaux={fiscWrite ? store.supprimerTaux : () => toast.error(tp("fisc_taux_delete"))}
               />
             </TabsContent>

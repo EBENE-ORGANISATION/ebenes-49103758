@@ -17,7 +17,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import {
+import { Loader2,
   AlertTriangle, Banknote, BookOpen, Calculator, CalendarDays, List, Scale, Settings,
   Plus,
   Trash2,
@@ -63,8 +63,8 @@ interface Props {
   mois: number;
   sanctions: Sanction[];
   isChefGrh: boolean;
-  onAddEmploye?: (e: Omit<Employe, "id">) => void;
-  onUpdateEmploye?: (id: number, patch: Partial<Employe>) => void;
+  onAddEmploye?: (e: Omit<Employe, "id">) => Promise<boolean>;
+  onUpdateEmploye?: (id: number, patch: Partial<Employe>) => Promise<boolean>;
   onRemoveEmploye?: (id: number) => void;
   onValiderEmploye?: (id: number) => void;
   onRejeterEmploye?: (id: number, motif: string) => void;
@@ -180,7 +180,9 @@ export const GRH = ({
 
   // Crée (ou récupère) un compte portail employé via la fonction admin-users
   // puis lie son user_id à la fiche.
+  const [compteEnCours, setCompteEnCours] = useState<number | null>(null);
   const creerComptePortail = async (e: Employe) => {
+    if (compteEnCours !== null) return;
     if (!e.email) {
       toast.error("Renseigne d'abord un email pour cet employé.");
       return;
@@ -189,12 +191,14 @@ export const GRH = ({
       toast.info("Cet employé a déjà un compte portail lié.");
       return;
     }
+    setCompteEnCours(e.id);
     try {
       const { data, error } = await supabase.functions.invoke("admin-users", {
         body: {
           action: "create_employe_account",
           email: e.email,
           employe_nom: e.nom,
+          societe_id: currentSociete?.id,
         },
       });
       if (error) throw error;
@@ -213,7 +217,10 @@ export const GRH = ({
         toast.error("Réponse invalide du serveur.");
         return;
       }
-      onUpdateEmploye?.(e.id, { userId: payload.user_id });
+      if (!(await onUpdateEmploye?.(e.id, { userId: payload.user_id }))) {
+        toast.error(t("grh_form.account_unlinked", { nom: e.nom }), { duration: Infinity });
+        return;
+      }
       if (payload.already_existed) {
         toast.success(
           `Compte existant trouvé pour ${e.email}. Lié à la fiche.`
@@ -226,6 +233,8 @@ export const GRH = ({
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erreur inconnue";
       toast.error(`Échec création compte : ${msg}`);
+    } finally {
+      setCompteEnCours(null);
     }
   };
 
@@ -276,9 +285,9 @@ export const GRH = ({
           {(editing ? onUpdateEmploye : onAddEmploye) && (showForm ? (
             <EmployeForm
               initial={editing || undefined}
-              onSubmit={(d) => {
-                if (editing) onUpdateEmploye?.(editing.id, d);
-                else onAddEmploye?.(d);
+              onSubmit={async (d) => {
+                if (!(editing ? await onUpdateEmploye?.(editing.id, d) : await onAddEmploye?.(d))) return;
+                toast.success(t(editing ? "grh_form.updated" : "grh_form.created"));
                 setShowForm(false);
                 setEditing(null);
               }}
@@ -427,9 +436,9 @@ export const GRH = ({
                                 ? "Renseigne d'abord un email"
                                 : "Créer un compte portail self-service"
                             }
-                            disabled={!e.email || !!e.userId}
+                            disabled={compteEnCours !== null || !e.email || !!e.userId}
                           >
-                            <KeyRound className="size-3" /> Portail
+                            {compteEnCours === e.id ? <Loader2 className="size-3 animate-spin" /> : <KeyRound className="size-3" />} Portail
                           </Button>
                         )}
                         {isChefGrh && e.userId && (

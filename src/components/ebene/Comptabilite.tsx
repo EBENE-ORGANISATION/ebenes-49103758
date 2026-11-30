@@ -1,3 +1,4 @@
+import type { Resultat } from "@/hooks/useEbeneStoreRemote";
 import { useMemo, useState, useRef, useEffect } from "react";
 import {
   COMPTES_DEPENSE, COMPTES_RECETTE, COMPTE_DEPENSE_DEFAUT, COMPTE_RECETTE_DEFAUT,
@@ -19,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart3, BookMarked, ClipboardList, Scale, TrendingUp, Wallet, Plus, Trash2, X, Paperclip, FileText, Eye, Check, XCircle, AlertTriangle, BookOpen, Camera } from "lucide-react";
+import { Loader2, BarChart3, BookMarked, ClipboardList, Scale, TrendingUp, Wallet, Plus, Trash2, X, Paperclip, FileText, Eye, Check, XCircle, AlertTriangle, BookOpen, Camera } from "lucide-react";
 import { StatCard } from "./StatCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -50,7 +51,7 @@ interface Props {
   mois: number;
   employes: Employe[];
   taux: TauxFiscaux;
-  onAdd?: (t: Omit<Transaction, "id">) => void;
+  onAdd?: (t: Omit<Transaction, "id">) => Promise<Resultat>;
   onRemove?: (id: number) => void;
   /** Si true, affiche les boutons Valider / Rejeter (chef compta). */
   isChefCompta?: boolean;
@@ -241,30 +242,39 @@ export const Comptabilite = ({
   };
 
   const activiteObligatoire = useActiviteObligatoire();
-  const submit = () => {
+  const [enCours, setEnCours] = useState(false);
+  const submit = async () => {
     if (activiteObligatoire && !activiteId) return toast.error(MESSAGE_ACTIVITE_OBLIGATOIRE);
     const m = parseFloat(montant);
     if (!desc.trim()) return toast.error("La description est obligatoire.");
     if (isNaN(m) || m <= 0) return toast.error("Montant invalide.");
     if (!date) return toast.error("Date obligatoire.");
-    onAdd?.({
-      date,
-      desc: desc.trim(),
-      type,
-      m: type === "d" ? -m : m,
-      source: type === "d" && piece ? "fournisseur" : "manuelle",
-      fournisseur: fournisseur.trim() || null,
-      avecTva: type === "d" ? (piece ? achatAvecTva : undefined) : recetteAvecTva,
-      compte: type === "d" ? compteDepense : compteRecette,
-      tresorerie,
-      activite: type === "r" ? activite : undefined,
-      activiteId,
-      pieceJointe: piece?.data || null,
-      pieceJointeNom: piece?.nom || null,
-      pieceJointeType: piece?.type || null,
-    });
-    reset();
-    setOpen(false);
+    if (enCours) return;
+    setEnCours(true);
+    try {
+      const resultat = await onAdd?.({
+        date,
+        desc: desc.trim(),
+        type,
+        m: type === "d" ? -m : m,
+        source: type === "d" && piece ? "fournisseur" : "manuelle",
+        fournisseur: fournisseur.trim() || null,
+        avecTva: type === "d" ? (piece ? achatAvecTva : undefined) : recetteAvecTva,
+        compte: type === "d" ? compteDepense : compteRecette,
+        tresorerie,
+        activite: type === "r" ? activite : undefined,
+        activiteId,
+        pieceJointe: piece?.data || null,
+        pieceJointeNom: piece?.nom || null,
+        pieceJointeType: piece?.type || null,
+      });
+      if (!resultat || resultat === "echec") return;
+      if (resultat === "ok") toast.success("Transaction enregistrée");
+      reset();
+      setOpen(false);
+    } finally {
+      setEnCours(false);
+    }
   };
 
   // ── Handler Saisie SYSCOHADA ─────────────────────────────────────────────────
@@ -607,7 +617,7 @@ export const Comptabilite = ({
                 )}
 
                 <div className="flex gap-2 pt-1">
-                  <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">Enregistrer</Button>
+                  <Button onClick={submit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
                   <Button variant="outline" onClick={() => { setOpen(false); reset(); }} className="gap-1.5">
                     <X className="size-4" /> Annuler
                   </Button>

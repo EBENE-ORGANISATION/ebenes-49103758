@@ -1,3 +1,4 @@
+import type { Resultat } from "@/hooks/useEbeneStoreRemote";
 import { useMemo, useRef, useState, useEffect } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -22,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Briefcase, Users,
+import { Loader2, Briefcase, Users,
   History, Download, FileSpreadsheet, FileText, Lock, Clock, AlertCircle, Settings2,
   Printer, CheckCircle2, Unlock,
 } from "lucide-react";
@@ -48,12 +49,12 @@ interface Props {
   onUpdateParams: (patch: Partial<ParamsAnnuels>) => void;
   donneesMensuelles: DonneesMensuelles;
   tauxHistorique: TauxFiscaux[];
-  onAjouterTaux: (t: TauxFiscaux) => void;
+  onAjouterTaux: (t: TauxFiscaux) => Promise<boolean>;
   onSupprimerTaux: (dateEffet: string) => void;
   /** Une activité est affichée : la fiscalité reste celle de toute la société. */
   vueActivite?: boolean;
   /** Reverse les cotisations et l'IRPP dus (dépenses à valider). */
-  onReverser?: (dues: DettesPaie, tresorerie: "521" | "571") => void;
+  onReverser?: (dues: DettesPaie, tresorerie: "521" | "571") => Promise<Resultat>;
 }
 
 type StatutMois = "cloture" | "en_cours" | "futur";
@@ -163,6 +164,7 @@ export const Fiscalite = ({
     () => reversementEnAttente(Object.values(donneesMensuelles).flatMap((m) => m?.transactions ?? [])),
     [donneesMensuelles],
   );
+  const [enCours, setEnCours] = useState(false);
   const [payeReversement, setPayeReversement] = useState<"521" | "571">("521");
 
   // ── État TVA manuel (lignes saisies à la main) ────────────────────────────
@@ -993,13 +995,19 @@ export const Fiscalite = ({
                     <Button
                       size="sm"
                       className="h-8 text-xs"
-                      onClick={() => {
-                        if (confirm(`Enregistrer le reversement de ${fmt(total)} FCFA (CNSS, AMU, IRPP) ? Les dépenses seront à valider par le chef comptable.`)) {
-                          onReverser(dues, payeReversement);
+                      disabled={enCours}
+                      onClick={async () => {
+                        if (!enCours && confirm(`Enregistrer le reversement de ${fmt(total)} FCFA (CNSS, AMU, IRPP) ? Les dépenses seront à valider par le chef comptable.`)) {
+                          setEnCours(true);
+                          try {
+                            await onReverser(dues, payeReversement);
+                          } finally {
+                            setEnCours(false);
+                          }
                         }
                       }}
                     >
-                      Reverser
+                      {enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />} Reverser
                     </Button>
                   </div>
                 ) : (

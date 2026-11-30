@@ -471,6 +471,9 @@ export const genererMatricule = (employes: Employe[]): string => {
  * (quatre yeux, facture engagée) ont un message explicite, sinon `defaut`.
  */
 export const messageErreur = (e: unknown, defaut: string, estCabinet = false): string => {
+  if (e && typeof e === "object" && "code" in e && e.code === "PGRST116") {
+    return "Élément introuvable ou déjà modifié ailleurs : rechargez la page";
+  }
   const msg = String((e as { message?: string })?.message ?? e ?? "");
   if (msg === "Écriture introuvable ou déjà modifiée") return msg;
   if (msg.includes("QUATRE_YEUX")) {

@@ -21,7 +21,7 @@ import { repartitionValide } from "@/lib/resultatActivites";
 
 interface Props {
   initial?: Employe;
-  onSubmit: (data: Omit<Employe, "id">) => void;
+  onSubmit: (data: Omit<Employe, "id">) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -80,9 +80,11 @@ export const EmployeForm = ({ initial, onSubmit, onCancel }: Props) => {
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 200));
-    onSubmit({ ...form, repartition });
-    setSaving(false);
+    try {
+      await onSubmit({ ...form, repartition });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (

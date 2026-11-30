@@ -145,8 +145,8 @@ export const transactions = {
     if (error) throw error;
   },
 
-  async remove(id: number, societeId: string): Promise<void> {
-    await softRemove("transactions", id, societeId);
+  async remove(id: number, societeId: string, confirmer?: boolean): Promise<void> {
+    await softRemove("transactions", id, societeId, confirmer);
   },
 
   async restore(id: number, societeId: string): Promise<void> {

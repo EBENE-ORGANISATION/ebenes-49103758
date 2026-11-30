@@ -30,10 +30,12 @@ export const useImmobilisations = (societeId: string | null) => {
     mutationFn: ({
       id,
       patch,
+      statutAttendu,
     }: {
       id: number;
       patch: Partial<Omit<Immobilisation, "id">>;
-    }) => repo.update(id, patch, societeId!),
+      statutAttendu?: Immobilisation["statut"];
+    }) => repo.update(id, patch, societeId!, statutAttendu),
     onSuccess: invalidate,
   });
 
@@ -52,7 +54,8 @@ export const useImmobilisations = (societeId: string | null) => {
     updateImmobilisation: (
       id: number,
       patch: Partial<Omit<Immobilisation, "id">>,
-    ) => updateMutation.mutateAsync({ id, patch }),
+      statutAttendu?: Immobilisation["statut"],
+    ) => updateMutation.mutateAsync({ id, patch, statutAttendu }),
     removeImmobilisation: (id: number) => removeMutation.mutateAsync(id),
     mutations: { add: addMutation, update: updateMutation, remove: removeMutation },
   };

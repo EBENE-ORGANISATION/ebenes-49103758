@@ -122,6 +122,10 @@ export interface EbeneStoreOptions {
   activiteId?: string | null;
 }
 
+class CompensationStockEchouee extends Error {}
+
+export type Resultat = "ok" | "incomplet" | "echec";
+
 export const useEbeneStoreRemote = (
   societeId: string | null = null,
   options?: EbeneStoreOptions,
@@ -423,8 +427,16 @@ export const useEbeneStoreRemote = (
   );
 
   // ─── Transactions → table relationnelle ──────────────────────────────────
+  const enregistrerPieces = useCallback(async (annee: number, mois: number, pieces: Omit<EcritureComptable, "id">[]): Promise<Resultat> => {
+    const resultats = await Promise.allSettled(pieces.map(async (e) => tqEcritures.addEcriture(annee, mois, e)));
+    const manquantes = pieces.filter((_, i) => resultats[i].status === "rejected");
+    if (!manquantes.length) return "ok";
+    toast.error("Enregistrement confirmé. Pièces à saisir dans le journal : " + manquantes.map((e) => e.numeroPiece).join(", "), { duration: Infinity });
+    return "incomplet";
+  }, [tqEcritures]);
+
   const addTransaction = useCallback(
-    (annee: number, mois: number, t: Omit<Transaction, "id">) => {
+    (annee: number, mois: number, t: Omit<Transaction, "id">): Promise<Resultat> => {
       const aid = activiteSaisie(t.activiteId);
       // Une caisse ne peut pas être négative : on prévient dès la saisie
       if (t.tresorerie === "571" && t.m < 0) {
@@ -433,7 +445,7 @@ export const useEbeneStoreRemote = (
           toast.warning(`Caisse insuffisante : après cette dépense, la caisse sera à ${formatSolde(apres)}. Vérifiez le mode de règlement (Banque ?) ou enregistrez d'abord l'approvisionnement de la caisse.`);
         }
       }
-      void tqTransactions.addTransaction(annee, mois, { ...t, activiteId: aid })
+      return tqTransactions.addTransaction(annee, mois, { ...t, activiteId: aid })
         .then((saved) => {
           log("INSERT", "transactions", saved.id, null, saved);
           markSignificantWrite();
@@ -441,25 +453,35 @@ export const useEbeneStoreRemote = (
           // Écritures de la recette / dépense (achat AC + règlement TR pour un
           // fournisseur), en brouillon : validées en même temps que la transaction.
           const tauxTva = tauxPourMois(tauxHistorique, annee, mois).tva;
-          ecrituresDeTransaction({ ...t, activiteId: aid }, saved.id, tauxTva, annee, mois).forEach((e) => {
-            void tqEcritures.addEcriture(annee, mois, avecCaisseAnnexe(e, caisses.compteDe(aid), caisses.nomDe(aid))).catch(() => {
-              console.warn("[EBENE] Écriture auto non créée pour transaction", saved.id, e.numeroPiece);
-            });
-          });
-        })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de l'ajout de la transaction")));
+          return enregistrerPieces(annee, mois, ecrituresDeTransaction({ ...t, activiteId: aid }, saved.id, tauxTva, annee, mois)
+            .map((e) => avecCaisseAnnexe(e, caisses.compteDe(aid), caisses.nomDe(aid))));
+        }, (e) => {
+          toast.error(messageErreur(e, "Erreur lors de l’ajout de la transaction"));
+          return "echec";
+        });
     },
-    [tqTransactions, tqEcritures, markSignificantWrite, log, activiteSaisie, tauxHistorique, donneesConsolidees, caisses, messageErreur],
+    [tqTransactions, enregistrerPieces, markSignificantWrite, log, activiteSaisie, tauxHistorique, donneesConsolidees, caisses, messageErreur],
   );
 
   /** Reversement des cotisations et de l'IRPP dus : une dépense par organisme. */
   const reverserCotisations = useCallback(
-    (dues: DettesPaie, tresorerie: "521" | "571") => {
+    async (dues: DettesPaie, tresorerie: "521" | "571"): Promise<Resultat> => {
       const date = todayISO();
       const [a, m] = date.split("-").map(Number);
       const lignes = transactionsReversement(dues, tresorerie, date);
-      lignes.forEach((t) => addTransaction(a, m, t));
-      if (lignes.length) toast.success("Reversement saisi : à valider par le chef comptable.");
+      if (!lignes.length) return "echec";
+      const resultats = await Promise.all(lignes.map((t) => addTransaction(a, m, t)));
+      const organismes = (r: Resultat) => lignes.filter((_, i) => resultats[i] === r).map((t) => t.desc.replace("Reversement ", "")).join(", ");
+      const echecs = organismes("echec");
+      const incomplets = organismes("incomplet");
+      if (!echecs && !incomplets) {
+        toast.success("Reversement saisi : à valider par le chef comptable.");
+        return "ok";
+      }
+      toast.error([echecs && (echecs + " non saisis : saisissez-les en dépense."),
+        incomplets && ("Comptabilité incomplète pour " + incomplets + " : vérifiez les pièces dans le journal.")
+      ].filter(Boolean).join(" "), { duration: Infinity });
+      return resultats.every((r) => r === "echec") ? "echec" : "incomplet";
     },
     [addTransaction],
   );
@@ -706,7 +728,9 @@ export const useEbeneStoreRemote = (
       await tqMouvements.createMouvement(annee, mois, mvtFinal).catch(async (err) => {
         // Mouvement non enregistré : on remet le stock comme avant
         await tqArticles.ajusterStock(mvt.articleId, (a) => annulerMouvement(a, mvtFinal))
-          .catch(() => undefined);
+          .catch(() => {
+            throw new CompensationStockEchouee("Stock modifié sans mouvement confirmé pour l’article " + mvt.articleId + " : vérifiez le stock avant toute nouvelle saisie.");
+          });
         throw err;
       });
     },
@@ -738,36 +762,47 @@ export const useEbeneStoreRemote = (
    * échoue, la dépense est retirée.
    */
   const addEntreeStockAchat = useCallback(
-    (annee: number, mois: number, mvt: Omit<MouvementStock, "id">, achat: AchatStock) => {
+    async (annee: number, mois: number, mvt: Omit<MouvementStock, "id">, achat: AchatStock): Promise<Resultat> => {
       const article = articles.find((a) => a.id === mvt.articleId);
-      if (!article) return;
+      if (!article) {
+        toast.error("Article introuvable : rechargez la page");
+        return "echec";
+      }
       const tauxTva = tauxPourMois(tauxHistorique, annee, mois).tva;
       const t = transactionAchatStock(mvt, article, achat, tauxTva);
       if (t.tresorerie === "571" && caisses.solde(donneesConsolidees, t.activiteId) + t.m < 0) {
         toast.warning(`Caisse insuffisante : après cet achat, la caisse sera à ${formatSolde(caisses.solde(donneesConsolidees, t.activiteId) + t.m)}.`);
       }
-      void (async () => {
+      try {
         const trans = await tqTransactions.addTransaction(annee, mois, t);
-        await enregistrerMouvement(annee, mois, { ...mvt, transactionId: trans.id }).catch(async (err) => {
-          await tqTransactions.removeTransaction(trans.id).catch(() => undefined);
+        try {
+          await enregistrerMouvement(annee, mois, { ...mvt, transactionId: trans.id });
+        } catch (err) {
+          try {
+            await tqTransactions.removeTransaction(trans.id, true);
+          } catch {
+            if (err instanceof CompensationStockEchouee) toast.error(err.message, { duration: Infinity });
+            const piece = ecrituresDeTransaction(t, trans.id, tauxTva, annee, mois)[0]?.numeroPiece;
+            toast.error("Dépense " + (piece ?? trans.id) + " créée sans entrée en stock : supprimez-la dans la trésorerie.", { duration: Infinity });
+            return "incomplet";
+          }
           throw err;
-        });
+        }
         log("INSERT", "transactions", trans.id, null, trans);
         markSignificantWrite();
-        await Promise.all(
-          ecrituresDeTransaction(t, trans.id, tauxTva, annee, mois).map((e) =>
-            tqEcritures.addEcriture(annee, mois, avecCaisseAnnexe(e, caisses.compteDe(t.activiteId), caisses.nomDe(t.activiteId))).catch(() => undefined),
-          ),
-        );
-      })()
-        .then(() => toast.success("Entrée en stock et dépense d'achat enregistrées (dépense à valider par le chef comptable)."))
-        .catch((err) =>
-          toast.error(err instanceof ErreurStock || (err instanceof Error && /simultan/.test(err.message))
-            ? err.message
-            : "Erreur lors de l'enregistrement de l'entrée en stock"),
-        );
+        return await enregistrerPieces(annee, mois, ecrituresDeTransaction(t, trans.id, tauxTva, annee, mois)
+          .map((e) => avecCaisseAnnexe(e, caisses.compteDe(t.activiteId), caisses.nomDe(t.activiteId))));
+      } catch (err) {
+        if (err instanceof CompensationStockEchouee) {
+          toast.error(err.message, { duration: Infinity });
+          return "incomplet";
+        }
+        toast.error(err instanceof ErreurStock || (err instanceof Error && /simultan/.test(err.message))
+          ? err.message : "Erreur lors de l’enregistrement de l’entrée en stock");
+        return "echec";
+      }
     },
-    [articles, tauxHistorique, donneesConsolidees, tqTransactions, enregistrerMouvement, tqEcritures, log, markSignificantWrite, caisses],
+    [articles, tauxHistorique, donneesConsolidees, tqTransactions, enregistrerMouvement, enregistrerPieces, log, markSignificantWrite, caisses],
   );
 
   /**
@@ -807,11 +842,14 @@ export const useEbeneStoreRemote = (
    * annulée par une entrée de retour.
    */
   const transfererStock = useCallback(
-    (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }) => {
+    async (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }): Promise<Resultat> => {
       const source = articles.find((a) => a.id === t.articleId);
-      if (!source) return;
+      if (!source) {
+        toast.error("Article introuvable : rechargez la page");
+        return "echec";
+      }
       const nomActivite = (id: string | null | undefined) => tqActivitesNoms.get(id ?? "") ?? "Sans activité";
-      void (async () => {
+      try {
         let destination = articles.find((a) => a.activiteId === t.activiteDestination && a.reference === source.reference);
         if (!destination) {
           const { id: _id, ...copie } = source;
@@ -821,18 +859,29 @@ export const useEbeneStoreRemote = (
           origine: nomActivite(source.activiteId), destination: nomActivite(t.activiteDestination),
         }, t.reference);
         await enregistrerMouvement(annee, mois, sortie);
-        await enregistrerMouvement(annee, mois, entree).catch(async (err) => {
-          await enregistrerMouvement(annee, mois, { ...sortie, type: "entree", prixUnitaire: source.prixAchat, motif: "Annulation du transfert" })
-            .catch(() => undefined);
+        try {
+          await enregistrerMouvement(annee, mois, entree);
+        } catch (err) {
+          try {
+            await enregistrerMouvement(annee, mois, { ...sortie, type: "entree", prixUnitaire: source.prixAchat, motif: "Annulation du transfert" });
+          } catch (retour) {
+            if (err instanceof CompensationStockEchouee) toast.error(err.message, { duration: Infinity });
+            if (retour instanceof CompensationStockEchouee) toast.error(retour.message, { duration: Infinity });
+            toast.error("Sortie de stock " + source.reference + " (" + t.quantite + ", " + t.date + ") sans entrée correspondante : corrigez par un ajustement.", { duration: Infinity });
+            return "incomplet";
+          }
           throw err;
-        });
-      })()
-        .then(() => toast.success(`Transfert vers ${nomActivite(t.activiteDestination)} enregistré.`))
-        .catch((err) =>
-          toast.error(err instanceof ErreurStock || (err instanceof Error && /simultan/.test(err.message))
-            ? err.message
-            : "Erreur lors du transfert de stock"),
-        );
+        }
+        return "ok";
+      } catch (err) {
+        if (err instanceof CompensationStockEchouee) {
+          toast.error(err.message, { duration: Infinity });
+          return "incomplet";
+        }
+        toast.error(err instanceof ErreurStock || (err instanceof Error && /simultan/.test(err.message))
+          ? err.message : "Erreur lors du transfert de stock");
+        return "echec";
+      }
     },
     [articles, tqArticles, enregistrerMouvement, tqActivitesNoms],
   );
@@ -1119,8 +1168,12 @@ export const useEbeneStoreRemote = (
   // ─── Taux fiscaux (table relationnelle taux_historique) ──────────────────
   const ajouterTaux = useCallback(
     (t: TauxFiscaux) => {
-      void tqTaux.upsertTaux(t)
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la sauvegarde du taux fiscal")));
+      return tqTaux.upsertTaux(t)
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de la sauvegarde du taux fiscal"));
+          return false;
+        });
     },
     [tqTaux, messageErreur],
   );
@@ -1150,14 +1203,14 @@ export const useEbeneStoreRemote = (
   // ─── Employés → table relationnelle ──────────────────────────────────────
   const addEmploye = useCallback(
     (e: Omit<Employe, "id">) => {
-      if (!societeId) return;
+      if (!societeId) return Promise.resolve(false);
       const matricule =
         e.matricule?.trim() ? e.matricule : genererMatricule(employes);
-      void tqEmployes.addEmploye({ ...e, matricule })
-        .then((saved) => {
+      return tqEmployes.addEmploye({ ...e, matricule })
+        .then(async (saved) => {
           // Auto-création du compte portail si l'employé a un email
           if (e.email?.trim()) {
-            supabase.functions
+            await supabase.functions
               .invoke("admin-users", {
                 body: {
                   action: "create_employe_account",
@@ -1166,7 +1219,7 @@ export const useEbeneStoreRemote = (
                   societe_id: societeId,
                 },
               })
-              .then(({ data, error }) => {
+              .then(async ({ data, error }) => {
                 if (error || data?.error) {
                   toast.error(`Compte portail non créé : ${data?.error ?? messageErreur(error, "Erreur inconnue")}`);
                   return;
@@ -1175,8 +1228,8 @@ export const useEbeneStoreRemote = (
                   toast.warning(`Compte portail créé pour ${e.nom}, mais l'e-mail d'activation n'est pas parti. L'employé peut utiliser « Mot de passe oublié » avec ${e.email}.`);
                 }
                 if (data?.ok && data.user_id) {
-                  void tqEmployes.updateEmploye(saved.id, {
-                    userId: data.user_id as string,
+                  await tqEmployes.updateEmploye(saved.id, { userId: data.user_id as string }).catch(() => {
+                    toast.error("Compte créé pour " + e.nom + " mais pas rattaché à la fiche : relancez la création du compte", { duration: Infinity });
                   });
                 }
               })
@@ -1184,7 +1237,11 @@ export const useEbeneStoreRemote = (
           }
           markSignificantWrite();
         })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la création de l'employé")));
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de la création de l'employé"));
+          return false;
+        });
     },
     [societeId, employes, tqEmployes, markSignificantWrite, messageErreur],
   );
@@ -1224,9 +1281,13 @@ export const useEbeneStoreRemote = (
 
   const updateEmploye = useCallback(
     (id: number, patch: Partial<Employe>) => {
-      if (!societeId) return;
-      void tqEmployes.updateEmploye(id, patch)
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la mise à jour de l'employé")));
+      if (!societeId) return Promise.resolve(false);
+      return tqEmployes.updateEmploye(id, patch)
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de la mise à jour de l'employé"));
+          return false;
+        });
     },
     [societeId, tqEmployes, messageErreur],
   );
@@ -1269,16 +1330,24 @@ export const useEbeneStoreRemote = (
   // ─── Stock : fournisseurs → table relationnelle ───────────────────────────
   const addFournisseur = useCallback(
     (f: Omit<Fournisseur, "id">) => {
-      void tqFournisseurs.addFournisseur(f)
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de l'ajout du fournisseur")));
+      return tqFournisseurs.addFournisseur(f)
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de l'ajout du fournisseur"));
+          return false;
+        });
     },
     [tqFournisseurs, messageErreur],
   );
 
   const updateFournisseur = useCallback(
     (id: number, patch: Partial<Fournisseur>) => {
-      void tqFournisseurs.updateFournisseur(id, patch)
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la mise à jour du fournisseur")));
+      return tqFournisseurs.updateFournisseur(id, patch)
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de la mise à jour du fournisseur"));
+          return false;
+        });
     },
     [tqFournisseurs, messageErreur],
   );
@@ -1294,16 +1363,24 @@ export const useEbeneStoreRemote = (
   // ─── Stock : articles → table relationnelle ───────────────────────────────
   const addArticle = useCallback(
     (a: Omit<Article, "id">) => {
-      void tqArticles.addArticle({ ...a, activiteId: activiteSaisie(a.activiteId) })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de l'ajout de l'article")));
+      return tqArticles.addArticle({ ...a, activiteId: activiteSaisie(a.activiteId) })
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de l'ajout de l'article"));
+          return false;
+        });
     },
     [tqArticles, activiteSaisie, messageErreur],
   );
 
   const updateArticle = useCallback(
     (id: number, patch: Partial<Article>) => {
-      void tqArticles.updateArticle(id, patch)
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la mise à jour de l'article")));
+      return tqArticles.updateArticle(id, patch)
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de la mise à jour de l'article"));
+          return false;
+        });
     },
     [tqArticles, messageErreur],
   );
@@ -1323,13 +1400,12 @@ export const useEbeneStoreRemote = (
    */
   const addMouvementStock = useCallback(
     (annee: number, mois: number, mvt: Omit<MouvementStock, "id">) => {
-      if (!societeId) return 0;
-      void enregistrerMouvement(annee, mois, mvt).catch((err) =>
-        toast.error(err instanceof ErreurStock || (err instanceof Error && /simultan/.test(err.message))
-          ? err.message
-          : "Erreur lors de l'ajout du mouvement de stock"),
-      );
-      return 0; // ID définitif disponible après invalidation TQ
+      if (!societeId) return Promise.resolve(false);
+      return enregistrerMouvement(annee, mois, mvt).then(() => true).catch((err) => {
+        toast.error(err instanceof Error ? err.message : "Erreur lors de l’ajout du mouvement de stock",
+          err instanceof CompensationStockEchouee ? { duration: Infinity } : undefined);
+        return false;
+      });
     },
     [enregistrerMouvement, societeId],
   );
@@ -1412,14 +1488,14 @@ export const useEbeneStoreRemote = (
 
   // ─── Immobilisations → table relationnelle ────────────────────────────────
   const addImmobilisation = useCallback(
-    (i: Omit<Immobilisation, "id">, reglement: ReglementImmo = "521") => {
+    (i: Omit<Immobilisation, "id">, reglement: ReglementImmo = "521"): Promise<Resultat> => {
       const comptes =
         i.comptesSYSCOHADA?.actif
           ? i.comptesSYSCOHADA
           : i.categorie
             ? COMPTES_IMMO_DEFAUT[i.categorie]
             : { actif: "24", amortissementCumule: "284", dotation: "6813" };
-      void tqImmobilisations.addImmobilisation({
+      return tqImmobilisations.addImmobilisation({
         ...i,
         comptesSYSCOHADA: comptes,
         activiteId: activiteSaisie(i.activiteId),
@@ -1433,14 +1509,13 @@ export const useEbeneStoreRemote = (
             saved.id,
             reglement,
           );
-          void tqEcritures.addEcriture(e.annee!, e.mois!, e).catch(() =>
-            toast.error("Écriture d'acquisition non créée — à saisir dans le journal"),
-          );
-        })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de l'ajout de l'immobilisation")));
-      return 0; // ID définitif disponible après invalidation TQ
+          return enregistrerPieces(e.annee!, e.mois!, [e]);
+        }, (e) => {
+          toast.error(messageErreur(e, "Erreur lors de l’ajout de l’immobilisation"));
+          return "echec";
+        });
     },
-    [tqImmobilisations, activiteSaisie, log, markSignificantWrite, tqEcritures, messageErreur],
+    [tqImmobilisations, activiteSaisie, log, markSignificantWrite, enregistrerPieces, messageErreur],
   );
 
   const removeImmobilisation = useCallback(
@@ -1456,10 +1531,14 @@ export const useEbeneStoreRemote = (
   );
 
   const updateImmobilisation = useCallback(
-    (id: number, patch: Partial<Immobilisation>) => {
-      void tqImmobilisations.updateImmobilisation(id, patch)
+    (id: number, patch: Partial<Immobilisation>, statutAttendu?: Immobilisation["statut"]) => {
+      return tqImmobilisations.updateImmobilisation(id, patch, statutAttendu)
         .then(() => log("UPDATE", "immobilisations", id, null, patch))
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la mise à jour de l'immobilisation")));
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de la mise à jour de l'immobilisation"));
+          return false;
+        });
     },
     [log, tqImmobilisations, messageErreur],
   );

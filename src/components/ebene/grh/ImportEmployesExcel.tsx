@@ -8,13 +8,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Upload, FileSpreadsheet, AlertTriangle, X, Check } from "lucide-react";
+import { Loader2, Upload, FileSpreadsheet, AlertTriangle, X, Check } from "lucide-react";
 import { Employe } from "@/types/ebene";
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
 
 interface Props {
-  onImport: (employe: Omit<Employe, "id">) => void;
+  onImport: (employe: Omit<Employe, "id">) => Promise<boolean>;
 }
 
 /** Une ligne candidate à l'import, validée ou non. */
@@ -202,22 +202,37 @@ export const ImportEmployesExcel = ({ onImport }: Props) => {
   const valides = candidats.filter((c) => c.errors.length === 0);
   const invalides = candidats.length - valides.length;
 
-  const confirmer = () => {
+  const [importEnCours, setImportEnCours] = useState(false);
+  const confirmer = async () => {
+    if (importEnCours) return;
     if (!valides.length) {
       toast.error(t("grh_import.err_no_valid"));
       return;
     }
-    valides.forEach((c) => {
-      onImport({
-        nom: c.nom,
-        poste: c.poste,
-        salaire: c.salaire,
-        situation: "celibataire",
-        enfants: 0,
-        dateEmbauche: c.dateEmbauche,
-        typeContrat: "cdi",
-      });
-    });
+    setImportEnCours(true);
+    const importes = new Set<Candidat>();
+    try {
+      for (const c of valides) {
+        const ok = await onImport({
+          nom: c.nom,
+          poste: c.poste,
+          salaire: c.salaire,
+          situation: "celibataire",
+          enfants: 0,
+          dateEmbauche: c.dateEmbauche,
+          typeContrat: "cdi",
+        });
+        if (ok) importes.add(c);
+      }
+    } finally {
+      setCandidats((lignes) => lignes.filter((c) => !importes.has(c)));
+      setImportEnCours(false);
+    }
+    const echecs = valides.length - importes.size;
+    if (echecs) {
+      toast.error(t("grh_import.partial", { n: importes.size, echecs }));
+      return;
+    }
     toast.success(
       invalides
         ? t("grh_import.success_with_ignored", { n: valides.length, ignored: invalides })
@@ -333,10 +348,10 @@ export const ImportEmployesExcel = ({ onImport }: Props) => {
             </Button>
             <Button
               onClick={confirmer}
-              disabled={!valides.length}
+              disabled={importEnCours || !valides.length}
               className="gap-1.5 bg-success text-success-foreground hover:bg-success/90"
             >
-              <Check className="size-4" /> {t("grh_import.confirm", { n: valides.length })}
+              {importEnCours ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} {t("grh_import.confirm", { n: valides.length })}
             </Button>
           </div>
         </DialogContent>

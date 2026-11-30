@@ -614,6 +614,9 @@ const fr = {
     motif_label: "Motif : {{motif}}",
   },
   grh_form: {
+    updated: "Salarié modifié",
+    created: "Salarié créé",
+    account_unlinked: "Compte créé pour {{nom}} mais pas rattaché à la fiche : relancez la création du compte",
     add_bonus: "Ajouter la prime",
     validate_bonus: "Valider la prime",
     title_new: "Nouvel employé",
@@ -850,6 +853,7 @@ const fr = {
     type_with_days: "{{label}} ({{j}}j)",
   },
   grh_import: {
+    partial: "{{n}} importé(s), {{echecs}} en échec",
     btn: "Importer depuis Excel",
     title: "Aperçu de l'import",
     description: "Fichier <1>{{file}}</1> — {{count}} ligne(s) détectée(s). Colonnes attendues : <3>nom</3>, <5>prenom</5>, <7>poste</7>, <9>salaire_brut</9>, <11>date_embauche</11>.",

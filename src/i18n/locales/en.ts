@@ -606,6 +606,9 @@ const en: Translation = {
     motif_label: "Reason: {{motif}}",
   },
   grh_form: {
+    updated: "Employee updated",
+    created: "Employee created",
+    account_unlinked: "Account created for {{nom}} but not linked to the employee record. Run account creation again.",
     add_bonus: "Add bonus",
     validate_bonus: "Approve bonus",
     title_new: "New employee",
@@ -842,6 +845,7 @@ const en: Translation = {
     type_with_days: "{{label}} ({{j}}d)",
   },
   grh_import: {
+    partial: "{{n}} imported, {{echecs}} failed",
     btn: "Import from Excel",
     title: "Import preview",
     description: "File <1>{{file}}</1> — {{count}} row(s) detected. Expected columns: <3>nom</3>, <5>prenom</5>, <7>poste</7>, <9>salaire_brut</9>, <11>date_embauche</11>.",

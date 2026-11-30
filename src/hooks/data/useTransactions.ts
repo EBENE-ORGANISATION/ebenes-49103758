@@ -46,7 +46,7 @@ export const useTransactions = (societeId: string | null) => {
   });
 
   const removeMutation = useMutation({
-    mutationFn: (id: number) => repo.remove(id, societeId!),
+    mutationFn: ({ id, confirmer }: { id: number; confirmer?: boolean }) => repo.remove(id, societeId!, confirmer),
     onSuccess: invalidate,
   });
 
@@ -60,7 +60,7 @@ export const useTransactions = (societeId: string | null) => {
       id: number,
       patch: Partial<Pick<Transaction, "statut" | "motifRejet" | "factureId">>,
     ) => updateMutation.mutateAsync({ id, patch }),
-    removeTransaction: (id: number) => removeMutation.mutateAsync(id),
+    removeTransaction: (id: number, confirmer?: boolean) => removeMutation.mutateAsync({ id, confirmer }),
     validerTransaction: (id: number) =>
       updateMutation.mutateAsync({
         id,

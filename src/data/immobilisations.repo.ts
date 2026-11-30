@@ -92,6 +92,7 @@ export const immobilisations = {
     id: number,
     patch: Partial<Omit<Immobilisation, "id">>,
     societeId: string,
+    statutAttendu?: Immobilisation["statut"],
   ): Promise<Immobilisation> {
     const dbPatch: Partial<TablesUpdate<"immobilisations">> = {
       ...(patch.libelle !== undefined && { libelle: patch.libelle }),
@@ -126,12 +127,13 @@ export const immobilisations = {
       }),
       ...(patch.activiteId !== undefined && { activite_id: patch.activiteId ?? null }),
     };
-    const { data, error } = await supabase
+    const query = supabase
       .from("immobilisations")
       .update(dbPatch)
       .eq("id", id)
-      .eq("societe_id", societeId)
-      .select()
+      .eq("societe_id", societeId);
+    if (statutAttendu) query.eq("statut", statutAttendu);
+    const { data, error } = await query.select()
       .single();
     if (error) throw error;
     return toImmobilisation(data);

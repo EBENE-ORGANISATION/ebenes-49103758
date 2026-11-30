@@ -17,26 +17,30 @@ export async function softRemove(
   table: TableName,
   id: number | string,
   societeId: string,
+  confirmer = false,
 ): Promise<void> {
-  const { error } = await supabase
+  const options = confirmer ? { count: "exact" as const } : undefined;
+  const { error, count } = await supabase
     .from(table as never)
-    .update({ deleted_at: new Date().toISOString() } as never)
+    .update({ deleted_at: new Date().toISOString() } as never, options)
     .eq("id", id)
     .eq("societe_id", societeId);
 
   if (error) {
     // Colonne absente → fallback hard-delete
     if (error.code === "42703" || error.code === "PGRST204") {
-      const { error: hderr } = await supabase
+      const { error: hderr, count: lignesSupprimees } = await supabase
         .from(table as never)
-        .delete()
+        .delete(options)
         .eq("id", id)
         .eq("societe_id", societeId);
       if (hderr) throw hderr;
+      if (confirmer && lignesSupprimees !== 1) throw new Error("Suppression non confirmée");
       return;
     }
     throw error;
   }
+  if (confirmer && count !== 1) throw new Error("Suppression non confirmée");
 }
 
 /**

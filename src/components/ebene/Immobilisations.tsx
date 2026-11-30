@@ -1,3 +1,4 @@
+import type { Resultat } from "@/hooks/useEbeneStoreRemote";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTenant } from "@/hooks/useTenant";
 import { pieceImmobilisation, type ReglementImmo } from "@/lib/ecrituresTresorerie";
@@ -46,13 +47,13 @@ interface Props {
   annee: number;
   immobilisations: Immobilisation[];
   /** reglement : contrepartie de l'écriture d'acquisition (Banque, Caisse ou fournisseur d'immobilisations). */
-  onAdd?: (i: Omit<Immobilisation, "id">, reglement: ReglementImmo) => void;
+  onAdd?: (i: Omit<Immobilisation, "id">, reglement: ReglementImmo) => Promise<Resultat>;
   onRemove?: (id: number) => void;
   /** Mise à jour partielle (utilisée pour la cession). Optionnel. */
-  onUpdate?: (id: number, patch: Partial<Immobilisation>) => void;
+  onUpdate?: (id: number, patch: Partial<Immobilisation>, statutAttendu?: Immobilisation["statut"]) => Promise<boolean>;
   canEdit: boolean;
   /** Génère une écriture SYSCOHADA dans le journal OD (dotations amortissement). */
-  onAddEcriture?: (annee: number, mois: number, e: Omit<EcritureComptable, "id">) => void;
+  onAddEcriture?: (annee: number, mois: number, e: Omit<EcritureComptable, "id">) => Promise<boolean>;
   /** Mois de comptabilisation des dotations (défaut : 12 = décembre). */
   moisDotation?: number;
   /** Numéros des pièces déjà comptabilisées (dotations et cessions ne sont pas passées deux fois). */
@@ -128,34 +129,33 @@ export const Immobilisations = ({
     return { valeur, vnc, cumul, pmv, type: typeResultatCession(pmv) };
   }, [cessionImmo, cessionDate, cessionValeur]);
 
-  const confirmerCession = () => {
-    if (!cessionImmo || !onUpdate) return;
+  const [cessionEnCours, setCessionEnCours] = useState(false);
+  const confirmerCession = async () => {
+    if (!cessionImmo || !onUpdate || cessionEnCours) return;
     const valeur = Number(cessionValeur);
     if (!cessionDate) return toast.error("Date de cession requise");
     if (isNaN(valeur) || valeur < 0) return toast.error("Valeur de cession invalide");
     const pmv = calculerPlusMoinsValue(cessionImmo, cessionDate, valeur);
-    onUpdate(cessionImmo.id, {
-      statut: "cede",
-      dateCession: cessionDate,
-      valeurCession: valeur,
-      plusMoinsValue: pmv,
-    });
-    // Écritures de la cession : dotation jusqu'à la cession, sortie de l'actif, prix
-    if (onAddEcriture && !piecesExistantes?.has(pieceCession(cessionImmo.id))) {
+    setCessionEnCours(true);
+    try {
+      if (!(await onUpdate(cessionImmo.id, {
+        statut: "cede", dateCession: cessionDate, valeurCession: valeur, plusMoinsValue: pmv,
+      }, "actif"))) return;
+      const manquantes: string[] = [];
       for (const e of ecrituresComptablesCession(cessionImmo, cessionDate, valeur, cessionReglement, statutEcritures)) {
-        onAddEcriture(e.annee!, e.mois!, e);
+        if (piecesExistantes?.has(e.numeroPiece)) continue;
+        if (!(await onAddEcriture?.(e.annee!, e.mois!, e))) manquantes.push(e.numeroPiece);
       }
-    } else if (!onAddEcriture) {
-      toast.warning("Écritures de cession non générées : droit d'écriture en comptabilité requis.");
+      if (manquantes.length) {
+        toast.error("Cession enregistrée. Pièces à saisir dans le journal : " + manquantes.join(", "), { duration: Infinity });
+      } else {
+        toast.success(pmv === 0 ? "Cession enregistrée — résultat nul"
+          : "Cession enregistrée — " + (pmv > 0 ? "plus-value" : "moins-value") + " de " + formatMontant(Math.abs(pmv)));
+      }
+      closeCession();
+    } finally {
+      setCessionEnCours(false);
     }
-    toast.success(
-      pmv > 0
-        ? `Cession enregistrée — plus-value de ${formatMontant(pmv)}`
-        : pmv < 0
-        ? `Cession enregistrée — moins-value de ${formatMontant(-pmv)}`
-        : "Cession enregistrée — résultat nul",
-    );
-    closeCession();
   };
 
   const lignes = useMemo(
@@ -189,7 +189,7 @@ export const Immobilisations = ({
   };
 
   const genererEcrituresDotations = async () => {
-    if (!onAddEcriture) return;
+    if (!onAddEcriture || generatingDotations) return;
     const piece = (id: number) => `OD-AMO-${annee}-${String(id).padStart(4, "0")}`;
     const immoActives = lignes.filter(
       (l) => l.dotation > 0 && (l.immobilisation.statut ?? "actif") === "actif"
@@ -201,15 +201,14 @@ export const Immobilisations = ({
     }
     setGeneratingDotations(true);
     try {
+      const echecs: string[] = [];
       for (const l of immoActives) {
         const i = l.immobilisation;
         const comptes = i.comptesSYSCOHADA ?? COMPTES_IMMO_DEFAUT[i.categorie ?? "materiel_bureau"];
         const compteDotation = comptes?.dotation ?? "6813";
         const compteAmortissement = comptes?.amortissementCumule ?? "2845";
         const numeroPiece = piece(i.id);
-        piecesPassees.current.add(numeroPiece);
-
-        onAddEcriture(annee, moisDotation, {
+        const ok = await onAddEcriture(annee, moisDotation, {
           journal: "OD",
           numeroPiece,
           libelle: `Dotation amortissement ${annee} — ${i.libelle}`,
@@ -235,6 +234,12 @@ export const Immobilisations = ({
           annee,
           mois: moisDotation,
         });
+        if (ok) piecesPassees.current.add(numeroPiece);
+        else echecs.push(numeroPiece);
+      }
+      if (echecs.length) {
+        toast.error("Dotations à relancer : " + echecs.join(", "));
+        return;
       }
       toast.success(
         `${immoActives.length} écriture${immoActives.length > 1 ? "s" : ""} de dotation générée${immoActives.length > 1 ? "s" : ""}${statutEcritures === "valide" ? " et validée" + (immoActives.length > 1 ? "s" : "") : " en brouillon (à valider par le chef comptable)"} — Journal OD`
@@ -252,25 +257,33 @@ export const Immobilisations = ({
   };
 
   const activiteObligatoire = useActiviteObligatoire();
-  const submit = () => {
+  const [enCours, setEnCours] = useState(false);
+  const submit = async () => {
     if (activiteObligatoire && !activiteId) return toast.error(MESSAGE_ACTIVITE_OBLIGATOIRE);
     if (!libelle.trim()) return toast.error("Libellé requis");
     const v = Number(valeur);
     const d = Number(duree);
     if (!v || v <= 0) return toast.error("Valeur d'origine invalide");
     if (!d || d <= 0) return toast.error("Durée d'amortissement invalide");
-    onAdd?.({
-      libelle: libelle.trim(),
-      categorie,
-      dateAcquisition: dateAcq,
-      valeurOrigine: v,
-      dureeAmortissement: d,
-      methode: categorie === "terrain" ? "lineaire" : methode,
-      comptesSYSCOHADA: COMPTES_IMMO_DEFAUT[categorie],
-      activiteId,
-    }, reglement);
-    toast.success("Immobilisation ajoutée");
-    reset();
+    if (enCours) return;
+    setEnCours(true);
+    try {
+      const resultat = await onAdd?.({
+        libelle: libelle.trim(),
+        categorie,
+        dateAcquisition: dateAcq,
+        valeurOrigine: v,
+        dureeAmortissement: d,
+        methode: categorie === "terrain" ? "lineaire" : methode,
+        comptesSYSCOHADA: COMPTES_IMMO_DEFAUT[categorie],
+        activiteId,
+      }, reglement);
+      if (!resultat || resultat === "echec") return;
+      if (resultat === "ok") toast.success("Immobilisation ajoutée");
+      reset();
+    } finally {
+      setEnCours(false);
+    }
   };
 
   const exportPlan = () => {
@@ -430,7 +443,7 @@ export const Immobilisations = ({
           <ActiviteSelect value={activiteId} onChange={setActiviteId} allowNone={false} />
           <div className="sm:col-span-3 flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={reset}>Annuler</Button>
-            <Button size="sm" onClick={submit}>Enregistrer</Button>
+            <Button size="sm" onClick={submit} disabled={enCours}>{enCours && <Loader2 className="size-4 animate-spin" />} Enregistrer</Button>
           </div>
         </div>
       )}
@@ -655,8 +668,8 @@ export const Immobilisations = ({
 
           <DialogFooter>
             <Button variant="outline" onClick={closeCession}>Annuler</Button>
-            <Button onClick={confirmerCession} disabled={!cessionDate}>
-              Confirmer la cession
+            <Button onClick={confirmerCession} disabled={cessionEnCours || !cessionDate}>
+              {cessionEnCours && <Loader2 className="size-4 animate-spin" />} Confirmer la cession
             </Button>
           </DialogFooter>
         </DialogContent>
