@@ -1,3 +1,4 @@
+import type { PatchCession } from "@/data/operations.repo";
 import type { Resultat } from "@/hooks/useEbeneStoreRemote";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTenant } from "@/hooks/useTenant";
@@ -49,14 +50,13 @@ interface Props {
   /** reglement : contrepartie de l'écriture d'acquisition (Banque, Caisse ou fournisseur d'immobilisations). */
   onAdd?: (i: Omit<Immobilisation, "id">, reglement: ReglementImmo) => Promise<Resultat>;
   onRemove?: (id: number) => void;
-  /** Mise à jour partielle (utilisée pour la cession). Optionnel. */
-  onUpdate?: (id: number, patch: Partial<Immobilisation>, statutAttendu?: Immobilisation["statut"]) => Promise<boolean>;
+  onCeder?: (id: number, patch: PatchCession, pieces: Omit<EcritureComptable, "id">[]) => Promise<boolean>;
   canEdit: boolean;
   /** Génère une écriture SYSCOHADA dans le journal OD (dotations amortissement). */
   onAddEcriture?: (annee: number, mois: number, e: Omit<EcritureComptable, "id">) => Promise<boolean>;
   /** Mois de comptabilisation des dotations (défaut : 12 = décembre). */
   moisDotation?: number;
-  /** Numéros des pièces déjà comptabilisées (dotations et cessions ne sont pas passées deux fois). */
+  /** Numéros des pièces déjà comptabilisées, utilisés pour les dotations et la suppression. */
   piecesExistantes?: Set<string>;
   /** Pièces encore en brouillon : une acquisition non validée bloque la cession. */
   piecesBrouillon?: Set<string>;
@@ -74,7 +74,7 @@ export const Immobilisations = ({
   immobilisations,
   onAdd,
   onRemove,
-  onUpdate,
+  onCeder,
   canEdit,
   onAddEcriture,
   moisDotation = 12,
@@ -82,7 +82,7 @@ export const Immobilisations = ({
   piecesBrouillon,
   ecrituresValidees = false,
 }: Props) => {
-  const afficherActions = canEdit && !!(onUpdate || onRemove);
+  const afficherActions = canEdit && !!(onCeder || onRemove);
   const statutEcritures = ecrituresValidees ? ("valide" as const) : ("brouillon" as const);
   const { currentSociete } = useTenant();
   const [showForm, setShowForm] = useState(false);
@@ -105,13 +105,13 @@ export const Immobilisations = ({
 
   const openCession = (i: Immobilisation) => {
     // Décision du 2026-10-16 : pas de cession tant que l'acquisition n'est pas comptabilisée
-    if (piecesBrouillon?.has(pieceImmobilisation(i.id))) {
+    if (i.statut !== "cede" && piecesBrouillon?.has(pieceImmobilisation(i.id))) {
       toast.error(`Validez d'abord l'écriture d'acquisition ${pieceImmobilisation(i.id)} (Comptabilité → Journal) : sinon le compte d'immobilisation serait crédité sans avoir été débité.`);
       return;
     }
     setCessionImmo(i);
-    setCessionDate(todayISO());
-    setCessionValeur("");
+    setCessionDate(i.dateCession ?? todayISO());
+    setCessionValeur(i.valeurCession?.toString() ?? "");
     setCessionReglement("521");
   };
   const closeCession = () => {
@@ -131,27 +131,20 @@ export const Immobilisations = ({
 
   const [cessionEnCours, setCessionEnCours] = useState(false);
   const confirmerCession = async () => {
-    if (!cessionImmo || !onUpdate || cessionEnCours) return;
+    if (!cessionImmo || !onCeder || cessionEnCours) return;
     const valeur = Number(cessionValeur);
     if (!cessionDate) return toast.error("Date de cession requise");
     if (isNaN(valeur) || valeur < 0) return toast.error("Valeur de cession invalide");
     const pmv = calculerPlusMoinsValue(cessionImmo, cessionDate, valeur);
     setCessionEnCours(true);
     try {
-      if (!(await onUpdate(cessionImmo.id, {
-        statut: "cede", dateCession: cessionDate, valeurCession: valeur, plusMoinsValue: pmv,
-      }, "actif"))) return;
-      const manquantes: string[] = [];
-      for (const e of ecrituresComptablesCession(cessionImmo, cessionDate, valeur, cessionReglement, statutEcritures)) {
-        if (piecesExistantes?.has(e.numeroPiece)) continue;
-        if (!(await onAddEcriture?.(e.annee!, e.mois!, e))) manquantes.push(e.numeroPiece);
-      }
-      if (manquantes.length) {
-        toast.error("Cession enregistrée. Pièces à saisir dans le journal : " + manquantes.join(", "), { duration: Infinity });
-      } else {
-        toast.success(pmv === 0 ? "Cession enregistrée — résultat nul"
+      const pieces = ecrituresComptablesCession(cessionImmo, cessionDate, valeur, cessionReglement, statutEcritures);
+      if (!(await onCeder(cessionImmo.id, {
+        dateCession: cessionDate, valeurCession: valeur, plusMoinsValue: pmv,
+      }, pieces))) return;
+      toast.success(cessionImmo.statut === "cede" ? "Écritures de cession vérifiées et complétées."
+        : pmv === 0 ? "Cession enregistrée — résultat nul"
           : "Cession enregistrée — " + (pmv > 0 ? "plus-value" : "moins-value") + " de " + formatMontant(Math.abs(pmv)));
-      }
       closeCession();
     } finally {
       setCessionEnCours(false);
@@ -278,8 +271,8 @@ export const Immobilisations = ({
         comptesSYSCOHADA: COMPTES_IMMO_DEFAUT[categorie],
         activiteId,
       }, reglement);
-      if (!resultat || resultat === "echec") return;
-      if (resultat === "ok") toast.success("Immobilisation ajoutée");
+      if (resultat !== "ok") return;
+      toast.success("Immobilisation ajoutée");
       reset();
     } finally {
       setEnCours(false);
@@ -533,12 +526,12 @@ export const Immobilisations = ({
                   {afficherActions && (
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        {statut === "actif" && onUpdate && (
+                        {(statut === "actif" || (statut === "cede" && i.dateCession && i.valeurCession != null)) && onCeder && (
                           <Button
                             size="icon"
                             variant="ghost"
                             onClick={() => openCession(i)}
-                            title="Céder cette immobilisation"
+                            title={statut === "cede" ? "Compléter les écritures de cession" : "Céder cette immobilisation"}
                           >
                             <ArrowRightLeft className="size-4 text-info" />
                           </Button>
@@ -587,7 +580,7 @@ export const Immobilisations = ({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowRightLeft className="size-5 text-info" />
-              Céder une immobilisation
+              {cessionImmo?.statut === "cede" ? "Compléter les écritures de cession" : "Céder une immobilisation"}
             </DialogTitle>
             {cessionImmo && (
               <DialogDescription>
@@ -599,10 +592,10 @@ export const Immobilisations = ({
           <div className="space-y-3">
             <div>
               <Label>Date de cession</Label>
-              <Input type="date" value={cessionDate} onChange={(e) => setCessionDate(e.target.value)} />
+              <Input type="date" disabled={cessionImmo?.statut === "cede"} value={cessionDate} onChange={(e) => setCessionDate(e.target.value)} />
             </div>
             <div>
-              <Label>Prix de cession</Label>
+              <Label>Mode de règlement</Label>
               <Select value={cessionReglement} onValueChange={(v) => setCessionReglement(v as ReglementCession)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -617,6 +610,7 @@ export const Immobilisations = ({
               <Input
                 type="number"
                 min="0"
+                disabled={cessionImmo?.statut === "cede"}
                 value={cessionValeur}
                 onChange={(e) => setCessionValeur(e.target.value)}
                 placeholder="0"
@@ -669,7 +663,7 @@ export const Immobilisations = ({
           <DialogFooter>
             <Button variant="outline" onClick={closeCession}>Annuler</Button>
             <Button onClick={confirmerCession} disabled={cessionEnCours || !cessionDate}>
-              {cessionEnCours && <Loader2 className="size-4 animate-spin" />} Confirmer la cession
+              {cessionEnCours && <Loader2 className="size-4 animate-spin" />} {cessionImmo?.statut === "cede" ? "Compléter les écritures" : "Confirmer la cession"}
             </Button>
           </DialogFooter>
         </DialogContent>

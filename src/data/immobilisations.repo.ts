@@ -3,7 +3,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { softRemove } from "@/lib/softDelete";
-import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import type {
   Immobilisation,
   CategorieImmo,
@@ -73,70 +73,6 @@ export const immobilisations = {
       .order("libelle", { ascending: true });
     if (error) throw error;
     return (data ?? []).map(toImmobilisation);
-  },
-
-  async create(
-    immo: Omit<Immobilisation, "id">,
-    societeId: string,
-  ): Promise<Immobilisation> {
-    const { data, error } = await supabase
-      .from("immobilisations")
-      .insert(fromImmobilisation(immo, societeId))
-      .select()
-      .single();
-    if (error) throw error;
-    return toImmobilisation(data);
-  },
-
-  async update(
-    id: number,
-    patch: Partial<Omit<Immobilisation, "id">>,
-    societeId: string,
-    statutAttendu?: Immobilisation["statut"],
-  ): Promise<Immobilisation> {
-    const dbPatch: Partial<TablesUpdate<"immobilisations">> = {
-      ...(patch.libelle !== undefined && { libelle: patch.libelle }),
-      ...(patch.categorie !== undefined && { categorie: patch.categorie ?? null }),
-      ...(patch.dateAcquisition !== undefined && {
-        date_acquisition: patch.dateAcquisition,
-      }),
-      ...(patch.valeurOrigine !== undefined && {
-        valeur_origine: patch.valeurOrigine,
-      }),
-      ...(patch.dureeAmortissement !== undefined && {
-        duree_amortissement: patch.dureeAmortissement,
-      }),
-      ...(patch.methode !== undefined && { methode: patch.methode }),
-      ...(patch.comptesSYSCOHADA !== undefined && {
-        comptes_syscohada:
-          patch.comptesSYSCOHADA as unknown as TablesUpdate<"immobilisations">["comptes_syscohada"],
-      }),
-      ...(patch.valeurResiduelle !== undefined && {
-        valeur_residuelle: patch.valeurResiduelle ?? null,
-      }),
-      ...(patch.notes !== undefined && { notes: patch.notes ?? null }),
-      ...(patch.dateCession !== undefined && {
-        date_cession: patch.dateCession ?? null,
-      }),
-      ...(patch.statut !== undefined && { statut: patch.statut }),
-      ...(patch.valeurCession !== undefined && {
-        valeur_cession: patch.valeurCession ?? null,
-      }),
-      ...(patch.plusMoinsValue !== undefined && {
-        plus_moins_value: patch.plusMoinsValue ?? null,
-      }),
-      ...(patch.activiteId !== undefined && { activite_id: patch.activiteId ?? null }),
-    };
-    const query = supabase
-      .from("immobilisations")
-      .update(dbPatch)
-      .eq("id", id)
-      .eq("societe_id", societeId);
-    if (statutAttendu) query.eq("statut", statutAttendu);
-    const { data, error } = await query.select()
-      .single();
-    if (error) throw error;
-    return toImmobilisation(data);
   },
 
   async remove(id: number, societeId: string): Promise<void> {

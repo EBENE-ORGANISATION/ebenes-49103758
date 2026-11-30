@@ -21,19 +21,6 @@ export const useMouvementsStock = (societeId: string | null) => {
     staleTime: 30_000,
   });
 
-  const addMutation = useMutation({
-    mutationFn: ({
-      m,
-      annee,
-      mois,
-    }: {
-      m: Omit<MouvementStock, "id">;
-      annee: number;
-      mois: number;
-    }) => repo.create(m, annee, mois, societeId!),
-    onSuccess: invalidate,
-  });
-
   const removeMutation = useMutation({
     mutationFn: (id: number) => repo.remove(id, societeId!),
     onSuccess: invalidate,
@@ -43,12 +30,7 @@ export const useMouvementsStock = (societeId: string | null) => {
     /** Record<moisKey, MouvementStock[]> pour toute la société. */
     mouvementsStock: query.data ?? ({} as Record<string, MouvementStock[]>),
     isLoading: query.isLoading,
-    createMouvement: (
-      annee: number,
-      mois: number,
-      m: Omit<MouvementStock, "id">,
-    ) => addMutation.mutateAsync({ m, annee, mois }),
     removeMouvement: (id: number) => removeMutation.mutateAsync(id),
-    mutations: { add: addMutation, remove: removeMutation },
+    mutations: { remove: removeMutation },
   };
 };

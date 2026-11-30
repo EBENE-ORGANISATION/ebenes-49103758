@@ -51,7 +51,7 @@ describe("Actions de saisie selon les callbacks autorisés", () => {
 
   it.each([false, true])("Stock : droit de saisie %s", (autorise) => {
     render(<Stock data={donnees} annee={2026} mois={1} articles={[]} fournisseurs={[]} categories={[]}
-      onAddArticle={autorise ? vi.fn() : undefined} onAddMouvement={autorise ? vi.fn() : undefined} />);
+      onAddArticle={autorise ? vi.fn() : undefined} onAddMouvement={autorise ? vi.fn() : undefined} onValiderInventaire={autorise ? vi.fn() : undefined} />);
     for (const nom of ["Nouvel article", "Faire un inventaire"]) {
       const bouton = screen.queryByRole("button", { name: nom });
       if (autorise) expect(bouton).toBeInTheDocument();

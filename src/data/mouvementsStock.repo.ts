@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import type { MouvementStock, TypeMouvementStock } from "@/types/ebene";
 import { toutesLesPages } from "./pagination";
-import { periodeDeDate } from "@/lib/ebene-utils";
 
 type MouvementRow = Tables<"mouvements_stock">;
 
@@ -65,21 +64,6 @@ export const mouvementsStock = {
       result[key].push(toMouvement(row));
     }
     return result;
-  },
-
-  async create(
-    m: Omit<MouvementStock, "id">,
-    annee: number,
-    mois: number,
-    societeId: string,
-  ): Promise<MouvementStock> {
-    const { data, error } = await supabase
-      .from("mouvements_stock")
-      .insert(fromMouvement(m, ...periodeDeDate(m.date, annee, mois), societeId))
-      .select()
-      .single();
-    if (error) throw error;
-    return toMouvement(data as MouvementRow);
   },
 
   async remove(id: number, societeId: string): Promise<void> {

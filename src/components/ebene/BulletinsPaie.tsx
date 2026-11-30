@@ -1,4 +1,3 @@
-import { ecrituresPaie } from "@/lib/ecrituresPaie";
 import { useEffect, useState } from "react";
 import { useBulletinsPaie } from "@/hooks/useBulletinsPaie";
 import { useEbeneStoreRemote as useEbeneStore } from "@/hooks/useEbeneStoreRemote";
@@ -29,7 +28,7 @@ import { FileText, RefreshCw, CheckCircle, CreditCard, Trash2, Download, Plus, U
 import { toast } from "sonner";
 import { generateBulletin, type BulletinSocieteInfo } from "@/lib/bulletinPDF";
 import { calculerPaie } from "@/lib/paie";
-import { formatMontant, tauxPourMois, todayISO } from "@/lib/ebene-utils";
+import { formatMontant, tauxPourMois } from "@/lib/ebene-utils";
 import { MOIS_NOMS, type Employe, type BulletinPaieRecord } from "@/types/ebene";
 import { BulletinEditDialog } from "./BulletinEditDialog";
 import { useTauxHistoriqueCourant } from "@/hooks/data/useTauxHistorique";
@@ -132,15 +131,8 @@ export const BulletinsPaie = ({ employes, annee, mois, isChefGrh, societeInfo }:
     // La paie est comptée dans l'activité de l'employé
     const b = bulletins.find((x) => x.id === id);
     const activiteId = store.employes.find((e) => e.id === b?.employe_id)?.activiteId ?? null;
-    const { paye, comptaComplete } = await payerBulletin(id, store.addTransaction, store.addEcriture, activiteId);
-    if (paye && comptaComplete) {
-      toast.success(`Bulletin de ${nom} payé — écriture SYSCOHADA générée (OD)`);
-    } else if (paye && b) {
-      const pieces = ecrituresPaie(b, todayISO()).map((e) => e.numeroPiece);
-      toast.error("Bulletin de " + nom + " payé, mais comptabilité incomplète. Vérifiez la dépense de salaire et les pièces " + pieces.join(", ") + ".", { duration: Infinity });
-    } else {
-      toast.error("Erreur lors du paiement");
-    }
+    const { paye } = await payerBulletin(id, activiteId);
+    if (paye) toast.success(`Bulletin de ${nom} payé — écriture SYSCOHADA générée (OD)`);
     setActioning(null);
   };
 

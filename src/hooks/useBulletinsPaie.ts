@@ -1,17 +1,20 @@
-import type { Resultat } from "@/hooks/useEbeneStoreRemote";
+import { useQueryClient } from "@tanstack/react-query";
+import { operations } from "@/data/operations.repo";
+import { logAction } from "@/lib/audit";
 import { toast } from "sonner";
 import { useCallback, useState } from "react";
 import { ecrituresPaie } from "@/lib/ecrituresPaie";
 import { supabase } from "@/lib/supabase";
 import { calculerPaie, sansSoldeEnregistre, totauxBulletinEdite } from "@/lib/paie";
-import { tauxPourMois, todayISO } from "@/lib/ebene-utils";
+import { messageErreur, tauxPourMois, todayISO } from "@/lib/ebene-utils";
 import { useTauxHistorique } from "@/hooks/data/useTauxHistorique";
-import type { BulletinPaieRecord, Employe, EcritureComptable, MoisData, Transaction } from "@/types/ebene";
+import type { BulletinPaieRecord, Employe, MoisData, Transaction } from "@/types/ebene";
 import { embaucheAvantFinMois } from "@/lib/tableauDeBord";
 
 export { type BulletinPaieRecord };
 
 export const useBulletinsPaie = (societeId: string | null) => {
+  const qc = useQueryClient();
   const { tauxHistorique } = useTauxHistorique(societeId);
   const [bulletins, setBulletins] = useState<BulletinPaieRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -22,19 +25,30 @@ export const useBulletinsPaie = (societeId: string | null) => {
       if (!societeId) return;
       setLoading(true);
       try {
-        const { data } = await supabase
-          .from("bulletins_paie")
-          .select("*")
-          .eq("societe_id", societeId)
-          .eq("annee", annee)
-          .eq("mois", mois)
-          .order("employe_nom", { ascending: true });
-        setBulletins((data ?? []) as BulletinPaieRecord[]);
+        const data = await qc.fetchQuery({
+          queryKey: ["bulletins_paie", societeId, annee, mois],
+          staleTime: 0,
+          retry: false,
+          queryFn: async () => {
+            const { data, error } = await supabase
+              .from("bulletins_paie")
+              .select("*")
+              .eq("societe_id", societeId)
+              .eq("annee", annee)
+              .eq("mois", mois)
+              .order("employe_nom", { ascending: true });
+            if (error) throw error;
+            return (data ?? []) as BulletinPaieRecord[];
+          },
+        });
+        setBulletins(data);
+      } catch {
+        setBulletins([]);
       } finally {
         setLoading(false);
       }
     },
-    [societeId]
+    [societeId, qc]
   );
 
   // Charge tous les bulletins d'un employé (portail)
@@ -182,8 +196,6 @@ export const useBulletinsPaie = (societeId: string | null) => {
   const payerBulletin = useCallback(
     async (
       id: string,
-      addTransaction: (annee: number, mois: number, t: Omit<Transaction, "id">) => Promise<Resultat>,
-      addEcriture?: (annee: number, mois: number, e: Omit<EcritureComptable, "id">) => Promise<boolean>,
       /** Activité de l'employé : la paie y est comptée (null : sans activité). */
       activiteId: string | null = null,
     ): Promise<{ paye: boolean; comptaComplete: boolean }> => {
@@ -191,35 +203,33 @@ export const useBulletinsPaie = (societeId: string | null) => {
       const bulletin = bulletins.find((b) => b.id === id);
       if (!bulletin) return { paye: false, comptaComplete: false };
 
-      const paidAt = new Date().toISOString();
-      const { data, error } = await supabase
-        .from("bulletins_paie")
-        .update({ statut: "paye", paid_at: paidAt })
-        .eq("id", id)
-        .eq("societe_id", societeId)
-        .eq("statut", "valide")
-        .select("id");
-      if (error || !data?.length) return { paye: false, comptaComplete: false };
-
       // Intégration comptable, à la date du paiement : la trésorerie ne voit
       // sortir que le net versé ; cotisations et IRPP restent dus (431, 433,
       // 447) jusqu'à leur reversement.
       const datePaiement = todayISO();
-      const transaction = await addTransaction(bulletin.annee, bulletin.mois, {
+      const transaction: Omit<Transaction, "id"> = {
         date: datePaiement,
         desc: `Salaire net — ${bulletin.employe_nom} (${bulletin.mois}/${bulletin.annee})`,
         type: "d",
-        m: -Math.abs(Math.round(bulletin.net_a_payer)),
+        // Égal au net du bulletin : payer_bulletin compare au montant en base.
+        m: -Number(bulletin.net_a_payer),
         source: "salaires",
         auto: true,
         statut: "valide",
         activiteId,
-      }).catch(() => "echec" as const);
-      const pieces = ecrituresPaie(bulletin, datePaiement);
-      const ecritures = await Promise.allSettled(pieces.map(async (e) =>
-        addEcriture?.(bulletin.annee, bulletin.mois, { ...e, activiteId }),
+      };
+      try {
+        const pieces = ecrituresPaie(bulletin, datePaiement).map((e) => ({ ...e, activiteId }));
+        const transactionId = await operations.payerBulletin(societeId, bulletin, transaction, pieces);
+        void logAction("INSERT", "transactions", transactionId, null, { ...transaction, id: transactionId }, societeId);
+      } catch (error) {
+        toast.error(messageErreur(error, "Erreur lors du paiement"));
+        return { paye: false, comptaComplete: false };
+      }
+      const paidAt = new Date().toISOString();
+      await Promise.all(["transactions", "ecritures_comptables", "bulletins_paie"].map((table) =>
+        qc.invalidateQueries({ queryKey: [table, societeId] }),
       ));
-      const comptaComplete = transaction === "ok" && ecritures.every((r) => r.status === "fulfilled" && r.value === true);
 
       // Email via Edge Function (best-effort)
       supabase.functions
@@ -236,9 +246,9 @@ export const useBulletinsPaie = (societeId: string | null) => {
           b.id === id ? { ...b, statut: "paye", paid_at: paidAt } : b
         )
       );
-      return { paye: true, comptaComplete };
+      return { paye: true, comptaComplete: true };
     },
-    [bulletins, societeId]
+    [bulletins, societeId, qc]
   );
 
   const supprimerBulletin = useCallback(async (id: string): Promise<boolean> => {

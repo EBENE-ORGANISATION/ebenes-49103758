@@ -475,6 +475,25 @@ export const messageErreur = (e: unknown, defaut: string, estCabinet = false): s
     return "Élément introuvable ou déjà modifié ailleurs : rechargez la page";
   }
   const msg = String((e as { message?: string })?.message ?? e ?? "");
+  const { code, details } = (e ?? {}) as { code?: string; details?: string };
+  if (code === "PGRST202") {
+    return "Fonction indisponible sur le serveur : la mise à jour de la base n'est pas encore appliquée";
+  }
+  switch (msg) {
+    case "BULLETIN_DEJA_PAYE": return "Bulletin déjà payé ou non validé : rechargez la page.";
+    case "BULLETIN_MODIFIE": return "Bulletin modifié depuis son affichage : rechargez la page.";
+    case "ECRITURES_PAIE_INVALIDES": return "Les écritures de paie ne correspondent pas au bulletin : rechargez la page et réessayez.";
+    case "STOCK_INSUFFISANT": return details || "Stock insuffisant.";
+    case "ARTICLE_INTROUVABLE": return "Article introuvable ou supprimé : rechargez la page.";
+    case "DESTINATION_AMBIGUE": return "Plusieurs articles de même référence dans l’activité de destination : fusionnez les doublons.";
+    case "MOUVEMENT_INVALIDE": return "Mouvement de stock invalide.";
+    case "INVENTAIRE_INVALIDE": return "Inventaire invalide : vérifiez les articles et les quantités saisies.";
+    case "IMMOBILISATION_NON_ACTIVE": return "Immobilisation introuvable ou non active.";
+    case "PIECE_DIVERGENTE": return details || "Une pièce existe avec un contenu différent : vérifiez-la dans le journal.";
+    case "PIECE_INVALIDE": return "Numéro de pièce incomplet.";
+    case "insufficient_privilege": return "Vous n’avez pas les droits nécessaires pour effectuer cette opération.";
+    case "SOCIETE_INCOHERENTE": return "Une ligne ou un élément lié ne correspond pas à la société de l’opération.";
+  }
   if (msg === "Écriture introuvable ou déjà modifiée") return msg;
   if (msg.includes("QUATRE_YEUX")) {
     return "Vous ne pouvez pas valider votre propre saisie : un autre responsable (ou l'administrateur) doit le faire.";

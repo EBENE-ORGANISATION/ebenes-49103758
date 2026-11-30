@@ -54,33 +54,50 @@ it("garde la saisie de l’article après un refus et verrouille le bouton penda
   expect(toast.success).not.toHaveBeenCalled();
 });
 
-it("renvoie uniquement les articles refusés lors de la reprise d’inventaire", async () => {
-  const onAddMouvement = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-  render(<Stock {...stock} articles={[article, { ...article, id: 2, reference: "ART-2", designation: "Second" }]} onAddMouvement={onAddMouvement} />);
+it("envoie les écarts en un seul lot et conserve la saisie en cas de refus", async () => {
+  const onValiderInventaire = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(1);
+  render(<Stock {...stock} articles={[article, { ...article, id: 2, reference: "ART-2", designation: "Second" }]} onValiderInventaire={onValiderInventaire} />);
   fireEvent.click(screen.getByRole("button", { name: "Faire un inventaire" }));
-  for (const nom of ["Premier", "Second"]) {
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Stock physique de " + nom }), { target: { value: "6" } });
-  }
-  const valider = screen.getByRole("button", { name: /Valider l’inventaire|Valider l.inventaire/ });
+  const premier = screen.getByRole("spinbutton", { name: "Stock physique de Premier" });
+  fireEvent.change(premier, { target: { value: "6" } });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Stock physique de Second" }), { target: { value: "5" } });
+  const valider = screen.getByRole("button", { name: /Valider l.inventaire/ });
   fireEvent.click(valider);
-  await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("1 sur 2 enregistrés")));
+  await waitFor(() => expect(valider).toBeEnabled());
+  expect(premier).toHaveValue(6);
   expect(toast.success).not.toHaveBeenCalled();
   fireEvent.click(valider);
-  await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("2 ajustement")));
-  expect(onAddMouvement.mock.calls.map(([, , mouvement]) => mouvement.articleId)).toEqual([1, 2, 2]);
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("1 ajustement")));
+  expect(onValiderInventaire).toHaveBeenCalledTimes(2);
+  expect(onValiderInventaire.mock.calls.map(([, , lignes]) => lignes)).toEqual([
+    [{ article_id: 1, physique: 6 }], [{ article_id: 1, physique: 6 }],
+  ]);
 });
 
 it("une cession refusée ne crée aucune écriture", async () => {
-  const onUpdate = vi.fn(async () => false);
+  const onCeder = vi.fn(async () => false);
   const onAddEcriture = vi.fn(async () => true);
-  render(<Immobilisations annee={2026} immobilisations={[immo]} canEdit onUpdate={onUpdate} onAddEcriture={onAddEcriture} />);
+  render(<Immobilisations annee={2026} immobilisations={[immo]} canEdit onCeder={onCeder} piecesExistantes={new Set(["CES-1"])} onAddEcriture={onAddEcriture} />);
   fireEvent.click(screen.getByTitle("Céder cette immobilisation"));
   const confirmer = screen.getByRole("button", { name: "Confirmer la cession" });
   fireEvent.click(confirmer);
   await waitFor(() => expect(confirmer).toBeEnabled());
-  expect(onUpdate).toHaveBeenCalledWith(1, expect.objectContaining({ statut: "cede" }), "actif");
+  expect(onCeder).toHaveBeenCalledWith(1, expect.objectContaining({ valeurCession: 0 }),
+    expect.arrayContaining([expect.objectContaining({ numeroPiece: "CES-1" })]));
   expect(onAddEcriture).not.toHaveBeenCalled();
   expect(toast.success).not.toHaveBeenCalled();
+});
+
+it("reprend une ancienne cession avec la date, la valeur et toutes ses pièces", async () => {
+  const onCeder = vi.fn(async () => true);
+  const cession: Immobilisation = { ...immo, statut: "cede", dateCession: "2026-04-01", valeurCession: 10000 };
+  render(<Immobilisations annee={2026} immobilisations={[cession]} canEdit onCeder={onCeder}
+    piecesExistantes={new Set(["CES-1", "CES-PRIX-1"])} />);
+  fireEvent.click(screen.getByTitle("Compléter les écritures de cession"));
+  fireEvent.click(screen.getByRole("button", { name: "Compléter les écritures" }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  expect(onCeder).toHaveBeenCalledWith(1, expect.objectContaining({ dateCession: "2026-04-01", valeurCession: 10000 }),
+    expect.arrayContaining(["DOT-CES-1", "CES-1", "CES-PRIX-1"].map((numeroPiece) => expect.objectContaining({ numeroPiece }))));
 });
 
 it("une dotation refusée est reproposée", async () => {
@@ -122,13 +139,13 @@ it("renvoie uniquement les salariés dont l’import a échoué", async () => {
   expect(onImport.mock.calls.map(([e]) => e.nom)).toEqual(["Ada", "Grace", "Grace"]);
 });
 
-it("signale la comptabilité incomplète après paiement", async () => {
-  payerBulletin.mockResolvedValue({ paye: true, comptaComplete: false });
+it("affiche le succès après confirmation du paiement", async () => {
+  payerBulletin.mockResolvedValue({ paye: true, comptaComplete: true });
   render(<BulletinsPaie employes={[]} annee={2026} mois={1} isChefGrh societeInfo={null} />);
   fireEvent.click(screen.getByRole("button", { name: "Payer" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmer le paiement" }));
-  await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("payé, mais comptabilité incomplète"), { duration: Infinity }));
-  expect(toast.success).not.toHaveBeenCalled();
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("Bulletin de Ada payé")));
+  expect(payerBulletin).toHaveBeenCalledWith("b", null);
 });
 
 it("signale un compte créé dont le rattachement a été refusé", async () => {

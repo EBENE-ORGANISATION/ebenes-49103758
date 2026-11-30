@@ -17,8 +17,8 @@ export const COMPTE_RECETTE_DEFAUT = "706";
 export const intituleCompte = (code: string): string => getCompte(code)?.intitule ?? code;
 
 /** Référence des écritures générées depuis une transaction de trésorerie. */
-export const pieceTresorerie = (transactionId: number) => `TR-${transactionId}`;
-export const pieceAchat = (transactionId: number) => `AC-${transactionId}`;
+export const pieceTresorerie = (transactionId: number | "{id}") => `TR-${transactionId}`;
+export const pieceAchat = (transactionId: number | "{id}") => `AC-${transactionId}`;
 
 /** Écriture générée depuis une transaction (achat AC-n ou mouvement de trésorerie TR-n). */
 export const estEcritureDeTransaction = (e: Pick<EcritureComptable, "numeroPiece">, transactionId?: number): boolean =>
@@ -53,7 +53,7 @@ export const ecrituresDeTransaction = (
     compte?: string;
     tresorerie?: CompteTresorerie;
   },
-  transactionId: number,
+  transactionId: number | "{id}",
   tauxTva: number,
   annee: number,
   mois: number,
@@ -139,7 +139,7 @@ export const ecrituresDeTransaction = (
 /** Contrepartie de l'acquisition d'une immobilisation. */
 export type ReglementImmo = "521" | "571" | "481";
 
-export const pieceImmobilisation = (immoId: number) => `IM-${immoId}`;
+export const pieceImmobilisation = (immoId: number | "{id}") => `IM-${immoId}`;
 
 /**
  * Écriture d'acquisition d'une immobilisation (brouillon, à valider) :
@@ -148,7 +148,7 @@ export const pieceImmobilisation = (immoId: number) => `IM-${immoId}`;
  */
 export const ecritureAcquisitionImmo = (
   immo: { libelle: string; valeurOrigine: number; dateAcquisition: string; compteActif: string; activiteId?: string | null },
-  immoId: number,
+  immoId: number | "{id}",
   reglement: ReglementImmo,
 ): EcritureGeneree => {
   const [annee, mois] = immo.dateAcquisition.split("-").map(Number);

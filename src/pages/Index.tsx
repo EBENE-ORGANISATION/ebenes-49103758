@@ -543,8 +543,9 @@ const Index = () => {
                 onRemoveCategorie={stockValidate ? store.removeCategorieStock : undefined}
                 onConstaterStock={stockValidate && comptaWrite ? store.constaterStock : undefined}
                 onTransferer={stockWrite ? store.transfererStock : undefined}
+                onValiderInventaire={stockWrite ? store.validerInventaire : undefined}
                 onAddEntreeAchat={stockWrite ? store.addEntreeStockAchat : undefined}
-                onAddMouvement={stockWrite ? (a, m, mv) => store.addMouvementStock(a, m, mv) : undefined}
+                onAddMouvement={stockWrite ? async (a, m, mv) => (await store.addMouvementStock(a, m, mv)) === "ok" : undefined}
                 onRemoveMouvement={stockValidate ? store.removeMouvementStock : undefined}
                 isChefCompta={stockValidate}
               />
@@ -606,7 +607,7 @@ const Index = () => {
                 onRemove={immoValidate
                   ? store.removeImmobilisation
                   : undefined}
-                onUpdate={immoWrite ? store.updateImmobilisation : undefined}
+                onCeder={immoWrite ? store.cederImmobilisation : undefined}
                 canEdit={immoWrite}
                 onAddEcriture={comptaWrite
                   ? (a, m, e) => store.addEcriture(a, m, e)

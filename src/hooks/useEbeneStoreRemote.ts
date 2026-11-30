@@ -1,3 +1,4 @@
+import { operations, type LigneInventaire, type PatchCession } from "@/data/operations.repo";
 import { useAuth } from "@/hooks/useAuth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -40,8 +41,6 @@ import { amortissementsAnneeAvecCessions } from "@/lib/cessionImmo";
 import {
   appliquerMouvement,
   annulerMouvement,
-  ecartAjustement,
-  libelleEcart,
   ErreurStock,
 } from "@/lib/stock";
 import { logAction } from "@/lib/audit";
@@ -67,7 +66,6 @@ import { useTauxHistorique } from "@/hooks/data/useTauxHistorique";
 import { transactionsReversement } from "@/lib/reversement";
 import type { DettesPaie } from "@/lib/alertes";
 import { ecrituresVariationStock, pieceInventaire, pieceOuverture } from "@/lib/variationStock";
-import { mouvementsTransfert } from "@/lib/achatStock";
 import { useActivites } from "@/hooks/data/useActivites";
 
 /**
@@ -122,8 +120,6 @@ export interface EbeneStoreOptions {
   activiteId?: string | null;
 }
 
-class CompensationStockEchouee extends Error {}
-
 export type Resultat = "ok" | "incomplet" | "echec";
 
 export const useEbeneStoreRemote = (
@@ -133,6 +129,9 @@ export const useEbeneStoreRemote = (
   const { estCabinet } = useAuth();
   const messageErreur = useCallback((erreur: unknown, defaut: string) => traduireErreur(erreur, defaut, estCabinet), [estCabinet]);
   const qc = useQueryClient();
+  const invalider = useCallback((...tables: string[]) =>
+    Promise.all(tables.map((table) => qc.invalidateQueries({ queryKey: [table, societeId] }))),
+  [qc, societeId]);
   const activiteId = options?.activiteId ?? null;
   // Activité d'une nouvelle saisie : celle choisie dans le formulaire (null =
   // « Sans activité »), sinon l'activité affichée. En vue consolidée, rien
@@ -427,16 +426,10 @@ export const useEbeneStoreRemote = (
   );
 
   // ─── Transactions → table relationnelle ──────────────────────────────────
-  const enregistrerPieces = useCallback(async (annee: number, mois: number, pieces: Omit<EcritureComptable, "id">[]): Promise<Resultat> => {
-    const resultats = await Promise.allSettled(pieces.map(async (e) => tqEcritures.addEcriture(annee, mois, e)));
-    const manquantes = pieces.filter((_, i) => resultats[i].status === "rejected");
-    if (!manquantes.length) return "ok";
-    toast.error("Enregistrement confirmé. Pièces à saisir dans le journal : " + manquantes.map((e) => e.numeroPiece).join(", "), { duration: Infinity });
-    return "incomplet";
-  }, [tqEcritures]);
-
   const addTransaction = useCallback(
-    (annee: number, mois: number, t: Omit<Transaction, "id">): Promise<Resultat> => {
+    async (annee: number, mois: number, t: Omit<Transaction, "id">): Promise<"ok" | "echec"> => {
+      if (!societeId) return "echec";
+      [annee, mois] = periodeDeDate(t.date, annee, mois);
       const aid = activiteSaisie(t.activiteId);
       // Une caisse ne peut pas être négative : on prévient dès la saisie
       if (t.tresorerie === "571" && t.m < 0) {
@@ -445,22 +438,22 @@ export const useEbeneStoreRemote = (
           toast.warning(`Caisse insuffisante : après cette dépense, la caisse sera à ${formatSolde(apres)}. Vérifiez le mode de règlement (Banque ?) ou enregistrez d'abord l'approvisionnement de la caisse.`);
         }
       }
-      return tqTransactions.addTransaction(annee, mois, { ...t, activiteId: aid })
-        .then((saved) => {
-          log("INSERT", "transactions", saved.id, null, saved);
-          markSignificantWrite();
-
-          // Écritures de la recette / dépense (achat AC + règlement TR pour un
-          // fournisseur), en brouillon : validées en même temps que la transaction.
-          const tauxTva = tauxPourMois(tauxHistorique, annee, mois).tva;
-          return enregistrerPieces(annee, mois, ecrituresDeTransaction({ ...t, activiteId: aid }, saved.id, tauxTva, annee, mois)
-            .map((e) => avecCaisseAnnexe(e, caisses.compteDe(aid), caisses.nomDe(aid))));
-        }, (e) => {
-          toast.error(messageErreur(e, "Erreur lors de l’ajout de la transaction"));
-          return "echec";
-        });
+      const transaction = { ...t, activiteId: aid };
+      try {
+        const tauxTva = tauxPourMois(tauxHistorique, annee, mois).tva;
+        const pieces = ecrituresDeTransaction(transaction, "{id}", tauxTva, annee, mois)
+          .map((e) => avecCaisseAnnexe(e, caisses.compteDe(aid), caisses.nomDe(aid)));
+        const id = await operations.enregistrerTransaction(societeId, annee, mois, transaction, pieces);
+        await invalider("transactions", "ecritures_comptables");
+        log("INSERT", "transactions", id, null, { ...transaction, id });
+        markSignificantWrite();
+        return "ok";
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors de l’ajout de la transaction"));
+        return "echec";
+      }
     },
-    [tqTransactions, enregistrerPieces, markSignificantWrite, log, activiteSaisie, tauxHistorique, donneesConsolidees, caisses, messageErreur],
+    [societeId, invalider, markSignificantWrite, log, activiteSaisie, tauxHistorique, donneesConsolidees, caisses, messageErreur],
   );
 
   /** Reversement des cotisations et de l'IRPP dus : une dépense par organisme. */
@@ -471,16 +464,12 @@ export const useEbeneStoreRemote = (
       const lignes = transactionsReversement(dues, tresorerie, date);
       if (!lignes.length) return "echec";
       const resultats = await Promise.all(lignes.map((t) => addTransaction(a, m, t)));
-      const organismes = (r: Resultat) => lignes.filter((_, i) => resultats[i] === r).map((t) => t.desc.replace("Reversement ", "")).join(", ");
-      const echecs = organismes("echec");
-      const incomplets = organismes("incomplet");
-      if (!echecs && !incomplets) {
+      const echecs = lignes.filter((_, i) => resultats[i] === "echec").map((t) => t.desc.replace("Reversement ", "")).join(", ");
+      if (!echecs) {
         toast.success("Reversement saisi : à valider par le chef comptable.");
         return "ok";
       }
-      toast.error([echecs && (echecs + " non saisis : saisissez-les en dépense."),
-        incomplets && ("Comptabilité incomplète pour " + incomplets + " : vérifiez les pièces dans le journal.")
-      ].filter(Boolean).join(" "), { duration: Infinity });
+      toast.error(echecs + " non saisis : saisissez-les en dépense.", { duration: Infinity });
       return resultats.every((r) => r === "echec") ? "echec" : "incomplet";
     },
     [addTransaction],
@@ -698,111 +687,54 @@ export const useEbeneStoreRemote = (
     [tqFactures, tqTransactions, tqEcritures, markSignificantWrite, log, caisses, messageErreur],
   );
 
-  /**
-   * Annule une facture validée ou payée : elle reste dans la liste, avec son
-   * numéro, au statut « annulée ». Ses écritures sont contre-passées à la date
-   * du jour et sa recette est retirée de la trésorerie.
-   */
-  /**
-   * Enregistre un mouvement de stock. Le stock de l'article est d'abord mis à
-   * jour en base de façon sûre (valeur relue, écriture conditionnelle) : une
-   * sortie supérieure au stock est refusée et rien n'est enregistré. Le
-   * mouvement n'est créé qu'ensuite ; s'il échoue, le stock est rétabli.
-   */
-  const enregistrerMouvement = useCallback(
-    async (annee: number, mois: number, mvt: Omit<MouvementStock, "id">) => {
-      // Estampille le mouvement avec l'activité de l'article, sinon l'activité courante.
-      const articleAid = articles.find((a) => a.id === mvt.articleId)?.activiteId;
-      let mvtFinal: Omit<MouvementStock, "id"> = {
-        ...mvt,
-        activiteId: activiteSaisie(mvt.activiteId ?? articleAid),
-      };
-      await tqArticles.ajusterStock(mvt.articleId, (actuel) => {
-        // Ajustement : on inscrit l'écart dans le motif pour pouvoir l'annuler
-        if (mvt.type === "ajustement" && ecartAjustement(mvt.motif) === null) {
-          const ecart = libelleEcart(mvt.quantite - actuel.stock);
-          mvtFinal = { ...mvtFinal, motif: mvt.motif ? `${mvt.motif} ${ecart}` : `Ajustement ${ecart}` };
-        }
-        return appliquerMouvement(actuel, mvt);
-      });
-      await tqMouvements.createMouvement(annee, mois, mvtFinal).catch(async (err) => {
-        // Mouvement non enregistré : on remet le stock comme avant
-        await tqArticles.ajusterStock(mvt.articleId, (a) => annulerMouvement(a, mvtFinal))
-          .catch(() => {
-            throw new CompensationStockEchouee("Stock modifié sans mouvement confirmé pour l’article " + mvt.articleId + " : vérifiez le stock avant toute nouvelle saisie.");
-          });
-        throw err;
-      });
-    },
-    [tqMouvements, articles, tqArticles, activiteSaisie],
-  );
-
-  /**
-   * Mouvements de stock d'une facture (sorties à la validation, retours à
-   * l'annulation), enregistrés un par un ; renvoie les erreurs rencontrées.
-   */
+  /** Mouvements d'une facture, enregistrés un par un avec leurs erreurs. */
   const mouvementsFacture = useCallback(
     async (mvts: Omit<MouvementStock, "id">[]): Promise<string[]> => {
+      if (!societeId) return ["Société introuvable"];
       const erreurs: string[] = [];
       for (const m of mvts) {
-        const [a, mo] = m.date.split("-").map(Number);
-        await enregistrerMouvement(a, mo, m).catch((err) => {
-          erreurs.push(err instanceof Error ? err.message : String(err));
-        });
+        const [annee, mois] = m.date.split("-").map(Number);
+        try {
+          await operations.mouvementStock(societeId, annee, mois, m);
+          await invalider("articles", "mouvements_stock");
+        } catch (err) {
+          erreurs.push(messageErreur(err, "Erreur lors de l’enregistrement du mouvement de stock"));
+        }
       }
       return erreurs;
     },
-    [enregistrerMouvement],
+    [societeId, invalider, messageErreur],
   );
 
-  /**
-   * Entrée en stock achetée : le mouvement et la dépense d'achat (au nom du
-   * fournisseur, en attente de validation) sont enregistrés ensemble, puis
-   * les écritures de la dépense (achat AC + règlement TR). Si le mouvement
-   * échoue, la dépense est retirée.
-   */
   const addEntreeStockAchat = useCallback(
-    async (annee: number, mois: number, mvt: Omit<MouvementStock, "id">, achat: AchatStock): Promise<Resultat> => {
+    async (annee: number, mois: number, mvt: Omit<MouvementStock, "id">, achat: AchatStock): Promise<"ok" | "echec"> => {
+      if (!societeId) return "echec";
       const article = articles.find((a) => a.id === mvt.articleId);
       if (!article) {
         toast.error("Article introuvable : rechargez la page");
         return "echec";
       }
+      [annee, mois] = periodeDeDate(mvt.date, annee, mois);
       const tauxTva = tauxPourMois(tauxHistorique, annee, mois).tva;
       const t = transactionAchatStock(mvt, article, achat, tauxTva);
-      if (t.tresorerie === "571" && caisses.solde(donneesConsolidees, t.activiteId) + t.m < 0) {
-        toast.warning(`Caisse insuffisante : après cet achat, la caisse sera à ${formatSolde(caisses.solde(donneesConsolidees, t.activiteId) + t.m)}.`);
+      const apres = caisses.solde(donneesConsolidees, t.activiteId) + t.m;
+      if (t.tresorerie === "571" && apres < 0) {
+        toast.warning(`Caisse insuffisante : après cet achat, la caisse sera à ${formatSolde(apres)}.`);
       }
       try {
-        const trans = await tqTransactions.addTransaction(annee, mois, t);
-        try {
-          await enregistrerMouvement(annee, mois, { ...mvt, transactionId: trans.id });
-        } catch (err) {
-          try {
-            await tqTransactions.removeTransaction(trans.id, true);
-          } catch {
-            if (err instanceof CompensationStockEchouee) toast.error(err.message, { duration: Infinity });
-            const piece = ecrituresDeTransaction(t, trans.id, tauxTva, annee, mois)[0]?.numeroPiece;
-            toast.error("Dépense " + (piece ?? trans.id) + " créée sans entrée en stock : supprimez-la dans la trésorerie.", { duration: Infinity });
-            return "incomplet";
-          }
-          throw err;
-        }
-        log("INSERT", "transactions", trans.id, null, trans);
+        const pieces = ecrituresDeTransaction(t, "{id}", tauxTva, annee, mois)
+          .map((e) => avecCaisseAnnexe(e, caisses.compteDe(t.activiteId), caisses.nomDe(t.activiteId)));
+        const id = await operations.achatStock(societeId, annee, mois, t, mvt, pieces);
+        await invalider("transactions", "ecritures_comptables", "articles", "mouvements_stock");
+        log("INSERT", "transactions", id, null, { ...t, id });
         markSignificantWrite();
-        return await enregistrerPieces(annee, mois, ecrituresDeTransaction(t, trans.id, tauxTva, annee, mois)
-          .map((e) => avecCaisseAnnexe(e, caisses.compteDe(t.activiteId), caisses.nomDe(t.activiteId))));
+        return "ok";
       } catch (err) {
-        if (err instanceof CompensationStockEchouee) {
-          toast.error(err.message, { duration: Infinity });
-          return "incomplet";
-        }
-        toast.error(err instanceof ErreurStock || (err instanceof Error && /simultan/.test(err.message))
-          ? err.message : "Erreur lors de l’enregistrement de l’entrée en stock");
+        toast.error(messageErreur(err, "Erreur lors de l’enregistrement de l’entrée en stock"));
         return "echec";
       }
     },
-    [articles, tauxHistorique, donneesConsolidees, tqTransactions, enregistrerMouvement, enregistrerPieces, log, markSignificantWrite, caisses],
+    [societeId, articles, tauxHistorique, donneesConsolidees, invalider, log, markSignificantWrite, caisses, messageErreur],
   );
 
   /**
@@ -835,57 +767,42 @@ export const useEbeneStoreRemote = (
     [articles, tqEcritures, tqMouvements.mouvementsStock, supprimerEcrituresLiees, log, markSignificantWrite, messageErreur],
   );
 
-  /**
-   * Transfert de stock vers une autre activité : l'article de même référence
-   * y est créé s'il n'existe pas, puis sortie (origine) et entrée
-   * (destination) au coût moyen d'origine. Si l'entrée échoue, la sortie est
-   * annulée par une entrée de retour.
-   */
   const transfererStock = useCallback(
-    async (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }): Promise<Resultat> => {
+    async (_annee: number, _mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }): Promise<"ok" | "echec"> => {
+      if (!societeId) return "echec";
       const source = articles.find((a) => a.id === t.articleId);
-      if (!source) {
-        toast.error("Article introuvable : rechargez la page");
-        return "echec";
-      }
       const nomActivite = (id: string | null | undefined) => tqActivitesNoms.get(id ?? "") ?? "Sans activité";
       try {
-        let destination = articles.find((a) => a.activiteId === t.activiteDestination && a.reference === source.reference);
-        if (!destination) {
-          const { id: _id, ...copie } = source;
-          destination = await tqArticles.addArticle({ ...copie, stock: 0, activiteId: t.activiteDestination });
-        }
-        const [sortie, entree] = mouvementsTransfert(source, destination, t.quantite, t.date, {
-          origine: nomActivite(source.activiteId), destination: nomActivite(t.activiteDestination),
-        }, t.reference);
-        await enregistrerMouvement(annee, mois, sortie);
-        try {
-          await enregistrerMouvement(annee, mois, entree);
-        } catch (err) {
-          try {
-            await enregistrerMouvement(annee, mois, { ...sortie, type: "entree", prixUnitaire: source.prixAchat, motif: "Annulation du transfert" });
-          } catch (retour) {
-            if (err instanceof CompensationStockEchouee) toast.error(err.message, { duration: Infinity });
-            if (retour instanceof CompensationStockEchouee) toast.error(retour.message, { duration: Infinity });
-            toast.error("Sortie de stock " + source.reference + " (" + t.quantite + ", " + t.date + ") sans entrée correspondante : corrigez par un ajustement.", { duration: Infinity });
-            return "incomplet";
-          }
-          throw err;
-        }
+        await operations.transfererStock(societeId, t.articleId, t.activiteDestination, t.quantite, t.date,
+          nomActivite(source?.activiteId), nomActivite(t.activiteDestination), t.reference ?? null);
+        await invalider("articles", "mouvements_stock");
         return "ok";
       } catch (err) {
-        if (err instanceof CompensationStockEchouee) {
-          toast.error(err.message, { duration: Infinity });
-          return "incomplet";
-        }
-        toast.error(err instanceof ErreurStock || (err instanceof Error && /simultan/.test(err.message))
-          ? err.message : "Erreur lors du transfert de stock");
+        toast.error(messageErreur(err, "Erreur lors du transfert de stock"));
         return "echec";
       }
     },
-    [articles, tqArticles, enregistrerMouvement, tqActivitesNoms],
+    [societeId, articles, invalider, tqActivitesNoms, messageErreur],
   );
 
+  const validerInventaire = useCallback(
+    async (date: string, reference: string, lignes: LigneInventaire[]): Promise<number | null> => {
+      if (!societeId) return null;
+      try {
+        const nb = await operations.validerInventaire(societeId, date, reference, lignes);
+        await invalider("articles", "mouvements_stock");
+        return nb;
+      } catch (err) {
+        toast.error(messageErreur(err, "Erreur lors de la validation de l’inventaire"));
+        return null;
+      }
+    },
+    [societeId, invalider, messageErreur],
+  );
+
+  /**
+   * Annule une facture validée ou payée par contre-passation.
+   */
   const annulerFacture = useCallback(
     (annee: number, mois: number, factureId: number) => {
       const f = (tqFactures.factures[moisKey(annee, mois)] ?? []).find((x) => x.id === factureId);
@@ -1394,20 +1311,19 @@ export const useEbeneStoreRemote = (
   );
 
   // ─── Stock : mouvements → table relationnelle ────────────────────────────
-  /**
-   * Enregistre un mouvement de stock (voir enregistrerMouvement) ; les
-   * erreurs sont affichées.
-   */
   const addMouvementStock = useCallback(
-    (annee: number, mois: number, mvt: Omit<MouvementStock, "id">) => {
-      if (!societeId) return Promise.resolve(false);
-      return enregistrerMouvement(annee, mois, mvt).then(() => true).catch((err) => {
-        toast.error(err instanceof Error ? err.message : "Erreur lors de l’ajout du mouvement de stock",
-          err instanceof CompensationStockEchouee ? { duration: Infinity } : undefined);
-        return false;
-      });
+    async (annee: number, mois: number, mvt: Omit<MouvementStock, "id">): Promise<"ok" | "echec"> => {
+      if (!societeId) return "echec";
+      try {
+        await operations.mouvementStock(societeId, annee, mois, mvt);
+        await invalider("articles", "mouvements_stock");
+        return "ok";
+      } catch (err) {
+        toast.error(messageErreur(err, "Erreur lors de l’ajout du mouvement de stock"));
+        return "echec";
+      }
     },
-    [enregistrerMouvement, societeId],
+    [societeId, invalider, messageErreur],
   );
 
   /**
@@ -1488,34 +1404,28 @@ export const useEbeneStoreRemote = (
 
   // ─── Immobilisations → table relationnelle ────────────────────────────────
   const addImmobilisation = useCallback(
-    (i: Omit<Immobilisation, "id">, reglement: ReglementImmo = "521"): Promise<Resultat> => {
+    async (i: Omit<Immobilisation, "id">, reglement: ReglementImmo = "521"): Promise<"ok" | "echec"> => {
+      if (!societeId) return "echec";
       const comptes =
         i.comptesSYSCOHADA?.actif
           ? i.comptesSYSCOHADA
           : i.categorie
             ? COMPTES_IMMO_DEFAUT[i.categorie]
             : { actif: "24", amortissementCumule: "284", dotation: "6813" };
-      return tqImmobilisations.addImmobilisation({
-        ...i,
-        comptesSYSCOHADA: comptes,
-        activiteId: activiteSaisie(i.activiteId),
-      })
-        .then((saved) => {
-          log("INSERT", "immobilisations", saved.id, null, saved);
-          markSignificantWrite();
-          // Écriture d'acquisition (sans elle, l'immobilisation n'apparaît pas au bilan)
-          const e = ecritureAcquisitionImmo(
-            { ...i, compteActif: comptes.actif, activiteId: activiteSaisie(i.activiteId) },
-            saved.id,
-            reglement,
-          );
-          return enregistrerPieces(e.annee!, e.mois!, [e]);
-        }, (e) => {
-          toast.error(messageErreur(e, "Erreur lors de l’ajout de l’immobilisation"));
-          return "echec";
-        });
+      const immo = { ...i, comptesSYSCOHADA: comptes, activiteId: activiteSaisie(i.activiteId) };
+      try {
+        const e = ecritureAcquisitionImmo({ ...immo, compteActif: comptes.actif }, "{id}", reglement);
+        const id = await operations.ajouterImmobilisation(societeId, immo, [e]);
+        await invalider("immobilisations", "ecritures_comptables");
+        log("INSERT", "immobilisations", id, null, { ...immo, id });
+        markSignificantWrite();
+        return "ok";
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors de l’ajout de l’immobilisation"));
+        return "echec";
+      }
     },
-    [tqImmobilisations, activiteSaisie, log, markSignificantWrite, enregistrerPieces, messageErreur],
+    [societeId, invalider, activiteSaisie, log, markSignificantWrite, messageErreur],
   );
 
   const removeImmobilisation = useCallback(
@@ -1530,17 +1440,20 @@ export const useEbeneStoreRemote = (
     [tqImmobilisations, supprimerEcrituresLiees, log, messageErreur],
   );
 
-  const updateImmobilisation = useCallback(
-    (id: number, patch: Partial<Immobilisation>, statutAttendu?: Immobilisation["statut"]) => {
-      return tqImmobilisations.updateImmobilisation(id, patch, statutAttendu)
-        .then(() => log("UPDATE", "immobilisations", id, null, patch))
-        .then(() => true)
-        .catch((e) => {
-          toast.error(messageErreur(e, "Erreur lors de la mise à jour de l'immobilisation"));
-          return false;
-        });
+  const cederImmobilisation = useCallback(
+    async (id: number, patch: PatchCession, pieces: Omit<EcritureComptable, "id">[]): Promise<boolean> => {
+      if (!societeId) return false;
+      try {
+        await operations.cederImmobilisation(societeId, id, patch, pieces);
+        await invalider("immobilisations", "ecritures_comptables");
+        log("UPDATE", "immobilisations", id, null, { ...patch, statut: "cede" });
+        return true;
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors de la cession de l’immobilisation"));
+        return false;
+      }
     },
-    [log, tqImmobilisations, messageErreur],
+    [societeId, invalider, log, messageErreur],
   );
 
   const getAmortissements = useCallback(
@@ -1721,6 +1634,7 @@ export const useEbeneStoreRemote = (
     removeArticle,
     addMouvementStock,
     transfererStock,
+    validerInventaire,
     constaterStock,
     reverserCotisations,
     addEntreeStockAchat,
@@ -1729,7 +1643,7 @@ export const useEbeneStoreRemote = (
     removeSanction,
     addImmobilisation,
     removeImmobilisation,
-    updateImmobilisation,
+    cederImmobilisation,
     getAmortissements,
     importerDonnees,
     anneesDisponibles,

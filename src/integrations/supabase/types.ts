@@ -2422,6 +2422,79 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      enregistrer_transaction: {
+        Args: {
+          p_societe: string
+          p_transaction: Json
+          p_ecritures: Json
+        }
+        Returns: number
+      }
+      payer_bulletin: {
+        Args: {
+          p_societe: string
+          p_bulletin: string
+          p_attendu: Json
+          p_transaction: Json
+          p_ecritures: Json
+        }
+        Returns: number
+      }
+      mouvement_stock: {
+        Args: {
+          p_societe: string
+          p_mouvement: Json
+        }
+        Returns: number
+      }
+      achat_stock: {
+        Args: {
+          p_societe: string
+          p_transaction: Json
+          p_mouvement: Json
+          p_ecritures: Json
+        }
+        Returns: number
+      }
+      transferer_stock: {
+        Args: {
+          p_societe: string
+          p_article_source: number
+          p_activite_destination: string
+          p_quantite: number
+          p_date: string
+          p_motif_sortie: string
+          p_motif_entree: string
+          p_reference: string | null
+        }
+        Returns: undefined
+      }
+      valider_inventaire: {
+        Args: {
+          p_societe: string
+          p_date: string
+          p_reference: string
+          p_lignes: Json
+        }
+        Returns: number
+      }
+      ajouter_immobilisation: {
+        Args: {
+          p_societe: string
+          p_immobilisation: Json
+          p_ecritures: Json
+        }
+        Returns: number
+      }
+      ceder_immobilisation: {
+        Args: {
+          p_societe: string
+          p_immobilisation: number
+          p_patch: Json
+          p_ecritures: Json
+        }
+        Returns: undefined
+      }
       accepter_cgu: {
         Args: { _version: string; _user_agent?: string }
         Returns: undefined
