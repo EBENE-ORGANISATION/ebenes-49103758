@@ -30,7 +30,7 @@ interface Props {
   sequenceEcritures: number;
   /** Pièces déjà passées dans la société (numérotation sans doublon). */
   piecesExistantes?: Set<string>;
-  onSave: (ecriture: Omit<EcritureComptable, "id">) => void;
+  onSave: (ecriture: Omit<EcritureComptable, "id">) => Promise<boolean>;
   onCancel: () => void;
   tauxTVA?: number;
 }
@@ -247,20 +247,22 @@ export const SaisieGuidee = ({
 
   // F7 — Spinner + async save
   const handleSave = async () => {
-    if (!validate()) return;
+    if (saving || !validate()) return;
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 300));
-    setSaving(false);
-    onSave({
-      date,
-      journal,
-      numeroPiece,
-      libelle:     libelle.trim() || TYPE_OPERATION_LABELS[typeOp],
-      lignes:      lignesPreview,
-      statut:      "brouillon",
-      annee,
-      mois,
-    });
+    try {
+      await onSave({
+        date,
+        journal,
+        numeroPiece,
+        libelle:     libelle.trim() || TYPE_OPERATION_LABELS[typeOp],
+        lignes:      lignesPreview,
+        statut:      "brouillon",
+        annee,
+        mois,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   // ── Étape 1 : Sélection visuelle du type d'opération ────────────────────────

@@ -1,3 +1,4 @@
+import { IconeBascule } from "@/components/ui/icone-bascule";
 /**
  * MfaRecoveryCodesDialog
  * ─────────────────────────────────────────────────────────────────────────────
@@ -106,7 +107,7 @@ export const MfaRecoveryCodesDialog = ({ open, codes, onClose }: Props) => {
 
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleCopy} className="flex-1">
-            {copied ? <Check className="size-3.5 mr-1.5" /> : <Copy className="size-3.5 mr-1.5" />}
+            <IconeBascule actif={copied} de={<Copy className="size-3.5 mr-1.5" />} vers={<Check className="size-3.5 mr-1.5" />} />
             Copier
           </Button>
           <Button variant="outline" size="sm" onClick={handleDownload} className="flex-1">

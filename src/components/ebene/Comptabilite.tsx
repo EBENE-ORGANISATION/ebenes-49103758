@@ -67,10 +67,10 @@ interface Props {
   immobilisationsSociete?: Immobilisation[];
   articlesSociete?: Article[];
   /** Écritures comptables SYSCOHADA */
-  onAddEcriture?: (e: Omit<EcritureComptable, "id">) => void;
-  onValiderEcriture?: (id: number) => void;
-  onRejeterEcriture?: (id: number, motif: string) => void;
-  onRemoveEcriture?: (id: number) => void;
+  onAddEcriture?: (e: Omit<EcritureComptable, "id">) => Promise<boolean>;
+  onValiderEcriture?: (id: number) => Promise<boolean>;
+  onRejeterEcriture?: (id: number, motif: string) => Promise<boolean>;
+  onRemoveEcriture?: (id: number) => Promise<boolean>;
   /** Indique que les données sont en cours de chargement depuis Supabase */
   isLoading?: boolean;
 }
@@ -268,14 +268,15 @@ export const Comptabilite = ({
   };
 
   // ── Handler Saisie SYSCOHADA ─────────────────────────────────────────────────
-  const handleSaveEcriture = (ecriture: Omit<EcritureComptable, "id">) => {
-    if (onAddEcriture) {
-      onAddEcriture(ecriture);
-      toast.success(`Écriture ${ecriture.numeroPiece} enregistrée — Journal ${ecriture.journal}`);
-    } else {
+  const handleSaveEcriture = async (ecriture: Omit<EcritureComptable, "id">) => {
+    if (!onAddEcriture) {
       toast.error("Droits insuffisants pour enregistrer une écriture.");
+      return false;
     }
+    if (!(await onAddEcriture(ecriture))) return false;
+    toast.success(`Écriture ${ecriture.numeroPiece} enregistrée — Journal ${ecriture.journal}`);
     setShowSaisie(false);
+    return true;
   };
 
   // ── Rendu ────────────────────────────────────────────────────────────────────
@@ -758,25 +759,22 @@ export const Comptabilite = ({
             isChefCompta={isChefCompta}
             onValider={
               onValiderEcriture
-                ? (id) => {
-                    onValiderEcriture(id);
-                    toast.success("Écriture validée");
+                ? async (id) => {
+                    if (await onValiderEcriture(id)) toast.success("Écriture validée");
                   }
                 : undefined
             }
             onRejeter={
               onRejeterEcriture
-                ? (id, motif) => {
-                    onRejeterEcriture(id, motif);
-                    toast.warning(`Écriture rejetée : ${motif}`);
+                ? async (id, motif) => {
+                    if (await onRejeterEcriture(id, motif)) toast.warning(`Écriture rejetée : ${motif}`);
                   }
                 : undefined
             }
             onSupprimer={
               onRemoveEcriture
-                ? (id) => {
-                    onRemoveEcriture(id);
-                    toast.success("Écriture supprimée");
+                ? async (id) => {
+                    if (await onRemoveEcriture(id)) toast.success("Écriture supprimée");
                   }
                 : undefined
             }

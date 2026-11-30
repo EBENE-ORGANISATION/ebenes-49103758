@@ -557,6 +557,8 @@ const en: Translation = {
     access_url: "Company access URL:",
     url_copied: "URL copied",
     email_copied: "Email copied",
+    show_password: "Show password",
+    hide_password: "Hide password",
     pwd_copied: "Password copied",
     already_existed: "The account <0>{{email}}</0> already existed — it has simply been linked to this company with the admin role.",
     admin_credentials: "Administrator login credentials",

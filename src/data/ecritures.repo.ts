@@ -110,7 +110,7 @@ export const ecritures = {
     patch: Partial<Pick<EcritureComptable, "statut" | "motifRejet" | "validepar" | "lignes" | "libelle">>,
     societeId: string,
   ): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("ecritures_comptables")
       .update({
         ...(patch.statut      !== undefined && { statut: patch.statut }),
@@ -120,16 +120,20 @@ export const ecritures = {
         ...(patch.libelle     !== undefined && { libelle: patch.libelle }),
       })
       .eq("id", id)
-      .eq("societe_id", societeId);
+      .eq("societe_id", societeId)
+      .select("id");
     if (error) throw error;
+    if (!data?.length) throw new Error("Écriture introuvable ou déjà modifiée");
   },
 
   async remove(id: number, societeId: string): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("ecritures_comptables")
       .delete()
       .eq("id", id)
-      .eq("societe_id", societeId);
+      .eq("societe_id", societeId)
+      .select("id");
     if (error) throw error;
+    if (!data?.length) throw new Error("Écriture introuvable ou déjà modifiée");
   },
 };

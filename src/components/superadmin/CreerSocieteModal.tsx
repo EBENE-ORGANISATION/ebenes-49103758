@@ -1,3 +1,4 @@
+import { IconeBascule } from "@/components/ui/icone-bascule";
 import type { Json } from "@/integrations/supabase/types";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation, Trans } from "react-i18next";
@@ -329,8 +330,10 @@ export const CreerSocieteModal = ({ open, onOpenChange, onCreated }: Props) => {
                         onChange={(e) => setAdminPassword(e.target.value)}
                         placeholder="••••••••"
                       />
-                      <Button type="button" size="icon" variant="outline" onClick={() => setShowPassword((v) => !v)}>
-                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      <Button type="button" size="icon" variant="outline"
+                        aria-label={t(showPassword ? "creer.hide_password" : "creer.show_password")}
+                        onClick={() => setShowPassword((v) => !v)}>
+                        <IconeBascule actif={showPassword} de={<Eye className="size-4" />} vers={<EyeOff className="size-4" />} />
                       </Button>
                       <Button
                         type="button"

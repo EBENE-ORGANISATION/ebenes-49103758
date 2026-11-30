@@ -1509,12 +1509,16 @@ export const useEbeneStoreRemote = (
   // ─── Écritures comptables SYSCOHADA → table relationnelle ────────────────
   const addEcriture = useCallback(
     (annee: number, mois: number, e: Omit<EcritureComptable, "id">) => {
-      void tqEcritures.addEcriture(annee, mois, { ...e, activiteId: activiteSaisie(e.activiteId) })
+      return tqEcritures.addEcriture(annee, mois, { ...e, activiteId: activiteSaisie(e.activiteId) })
         .then((saved) => {
           log("INSERT", "ecritures_comptables", saved.id, null, saved);
           markSignificantWrite();
         })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de l'ajout de l'écriture")));
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de l'ajout de l'écriture"));
+          return false;
+        });
     },
     [tqEcritures, markSignificantWrite, log, activiteSaisie, messageErreur],
   );
@@ -1529,30 +1533,42 @@ export const useEbeneStoreRemote = (
 
   const removeEcriture = useCallback(
     (_annee: number, _mois: number, id: number) => {
-      void tqEcritures.removeEcriture(id)
+      return tqEcritures.removeEcriture(id)
         .then(() => {
           log("DELETE", "ecritures_comptables", id, null, null);
           markSignificantWrite();
         })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la suppression de l'écriture")));
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de la suppression de l'écriture"));
+          return false;
+        });
     },
     [tqEcritures, markSignificantWrite, log, messageErreur],
   );
 
   const validerEcriture = useCallback(
     (_annee: number, _mois: number, id: number) => {
-      void tqEcritures.validerEcriture(id)
+      return tqEcritures.validerEcriture(id)
         .then(() => log("VALIDER_ECRITURE", "ecritures_comptables", id, null, { id }))
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la validation de l'écriture")));
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors de la validation de l'écriture"));
+          return false;
+        });
     },
     [tqEcritures, log, messageErreur],
   );
 
   const rejeterEcriture = useCallback(
     (_annee: number, _mois: number, id: number, motif: string) => {
-      void tqEcritures.rejeterEcriture(id, motif)
+      return tqEcritures.rejeterEcriture(id, motif)
         .then(() => log("REJETER_ECRITURE", "ecritures_comptables", id, null, { id, motif }))
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors du rejet de l'écriture")));
+        .then(() => true)
+        .catch((e) => {
+          toast.error(messageErreur(e, "Erreur lors du rejet de l'écriture"));
+          return false;
+        });
     },
     [tqEcritures, log, messageErreur],
   );

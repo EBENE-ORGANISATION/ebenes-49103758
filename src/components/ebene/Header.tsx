@@ -208,7 +208,7 @@ export const Header = ({
           variant="ghost"
           size="sm"
           aria-label="Menu"
-          className="h-10 w-10 p-0 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground border border-primary-foreground/20"
+          className="h-10 w-10 [@media(pointer:coarse)]:size-11 p-0 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground border border-primary-foreground/20"
         >
           <Menu className="size-5" />
         </Button>

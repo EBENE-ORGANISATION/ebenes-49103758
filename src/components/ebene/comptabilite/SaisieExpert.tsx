@@ -31,7 +31,7 @@ interface Props {
   sequenceEcritures: number;
   /** Pièces déjà passées dans la société (numérotation sans doublon). */
   piecesExistantes?: Set<string>;
-  onSave: (ecriture: Omit<EcritureComptable, "id">) => void;
+  onSave: (ecriture: Omit<EcritureComptable, "id">) => Promise<boolean>;
   onCancel: () => void;
 }
 
@@ -122,10 +122,7 @@ export const SaisieExpert = ({
 
   // F7 — Spinner + async save
   const handleSave = async () => {
-    if (!validate()) return;
-    setSaving(true);
-    await new Promise((r) => setTimeout(r, 300));
-    setSaving(false);
+    if (saving || !validate()) return;
 
     const lignesValides: LigneEcriture[] = lignes
       .filter((l) => l.compte && (parseFloat(l.debit) > 0 || parseFloat(l.credit) > 0))
@@ -143,16 +140,21 @@ export const SaisieExpert = ({
       return;
     }
 
-    onSave({
-      date,
-      journal,
-      numeroPiece,
-      libelle:     libelle.trim(),
-      lignes:      lignesValides,
-      statut:      "brouillon",
-      annee,
-      mois,
-    });
+    setSaving(true);
+    try {
+      await onSave({
+        date,
+        journal,
+        numeroPiece,
+        libelle:     libelle.trim(),
+        lignes:      lignesValides,
+        statut:      "brouillon",
+        annee,
+        mois,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (

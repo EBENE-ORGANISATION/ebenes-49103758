@@ -21,6 +21,17 @@ function monter() {
 }
 
 describe("Accueil", () => {
+  it("révèle la capture chargée et retire le masque en cas d’erreur", () => {
+    monter();
+    const image = screen.getByRole("img", { name: /Tableau de bord.*chiffre d'affaires/ });
+    expect(image).toHaveClass("capture-en-attente");
+    fireEvent.load(image);
+    expect(image).toHaveClass("animate-revelation");
+    fireEvent.error(image);
+    expect(image).not.toHaveClass("capture-en-attente");
+    expect(image).not.toHaveClass("animate-revelation");
+  });
+
   it.each([
     ["fr", "Demander une démo", "Bonjour, je souhaite une démonstration d'Ébène Suite."],
     ["en", "Request a demo", "Hello, I would like a demo of Ébène Suite."],

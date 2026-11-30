@@ -574,3 +574,26 @@
 [data-sonner-toast][data-type="info"] {
   border-left: 3px solid hsl(var(--info)) !important;
 }
+
+@keyframes sonner-success-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+
+[data-sonner-toast][data-type="success"] [data-icon] {
+  animation: sonner-success-pulse 250ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .capture-en-attente { clip-path: inset(0 0 100% 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin, .sonner-loading-bar),
+  *:not(.animate-spin, .sonner-loading-bar)::before,
+  *:not(.animate-spin, .sonner-loading-bar)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

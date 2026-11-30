@@ -11,7 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Loader2, ShieldCheck, RotateCcw, ChevronDown, ChevronRight, ChevronsRight,
+  Loader2, ShieldCheck, RotateCcw, ChevronRight, ChevronsRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation, Trans } from "react-i18next";
@@ -108,7 +108,7 @@ function ParentModuleRow({
               className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
               aria-label={open ? "Réduire" : "Développer"}
             >
-              {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+              <ChevronRight className={`size-4 transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
             </button>
           </CollapsibleTrigger>
         ) : (
@@ -148,7 +148,7 @@ function ParentModuleRow({
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       {parentRow}
-      <CollapsibleContent>
+      <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
         <div className="bg-muted/30 divide-y divide-border/50">
           {children!.map((child) => (
             <div

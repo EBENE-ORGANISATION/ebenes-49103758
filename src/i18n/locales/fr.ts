@@ -565,6 +565,8 @@ const fr = {
     access_url: "URL d'accès de la société :",
     url_copied: "URL copiée",
     email_copied: "Email copié",
+    show_password: "Afficher le mot de passe",
+    hide_password: "Masquer le mot de passe",
     pwd_copied: "Mot de passe copié",
     already_existed: "Le compte <0>{{email}}</0> existait déjà — il a simplement été rattaché à cette société avec le rôle admin.",
     admin_credentials: "Identifiants de connexion de l'administrateur",

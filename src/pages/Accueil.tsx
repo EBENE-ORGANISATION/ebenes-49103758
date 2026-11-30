@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check, Monitor, Smartphone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -56,6 +57,7 @@ function Navigation({ liens, libelle, className }: { liens: Contenu["navigation"
 }
 
 export default function Accueil() {
+  const [captureEtat, setCaptureEtat] = useState<"attente" | "prete" | "erreur">("attente");
   const { t } = useTranslation();
   const a = t("accueil", { returnObjects: true }) as Contenu;
   const whatsapp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.contact.message)}`;
@@ -98,7 +100,14 @@ export default function Accueil() {
               </div>
               <Telechargements contenu={a.telechargement} className="mt-6 text-muted-foreground" />
             </div>
-            <img src={tableauDeBord} width={732} height={518} alt={a.captures.tableauDeBord} decoding="async" className={capture} />
+            <img src={tableauDeBord} width={732} height={518} alt={a.captures.tableauDeBord} decoding="async"
+              ref={(img) => {
+                if (img?.complete) setCaptureEtat(img.naturalWidth > 0 ? "prete" : "erreur");
+              }}
+              onLoad={() => setCaptureEtat("prete")}
+              onError={() => setCaptureEtat("erreur")}
+              className={`${capture} ${captureEtat === "prete" ? "animate-revelation" : captureEtat === "attente" ? "capture-en-attente" : ""}`}
+            />
           </div>
         </section>
 

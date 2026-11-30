@@ -472,6 +472,7 @@ export const genererMatricule = (employes: Employe[]): string => {
  */
 export const messageErreur = (e: unknown, defaut: string, estCabinet = false): string => {
   const msg = String((e as { message?: string })?.message ?? e ?? "");
+  if (msg === "Écriture introuvable ou déjà modifiée") return msg;
   if (msg.includes("QUATRE_YEUX")) {
     return "Vous ne pouvez pas valider votre propre saisie : un autre responsable (ou l'administrateur) doit le faire.";
   }

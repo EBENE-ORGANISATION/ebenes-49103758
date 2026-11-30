@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { type EcritureComptable, type StatutEcriture, JOURNAL_LABELS } from "@/types/ebene";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle,
-  Check, XCircle, ChevronDown, ChevronRight,
-  Trash2, Printer, BookOpen,
+  Check, XCircle, ChevronRight,
+  Trash2, Printer, BookOpen, Loader2,
 } from "lucide-react";
 import { formatMontant } from "@/lib/ebene-utils";
 import { printElement } from "@/lib/print";
@@ -13,10 +14,12 @@ import { usePeutValider, MESSAGE_QUATRE_YEUX } from "@/hooks/usePeutValider";
 interface Props {
   ecritures: EcritureComptable[];
   isChefCompta?: boolean;
-  onValider?: (id: number) => void;
-  onRejeter?: (id: number, motif: string) => void;
-  onSupprimer?: (id: number) => void;
+  onValider?: (id: number) => Promise<void>;
+  onRejeter?: (id: number, motif: string) => Promise<void>;
+  onSupprimer?: (id: number) => Promise<void>;
 }
+
+type Action = "valider" | "rejeter" | "supprimer";
 
 const STATUT_STYLE: Record<StatutEcriture, string> = {
   brouillon: "bg-muted text-muted-foreground border-muted",
@@ -45,6 +48,20 @@ export const JournalEcritures = ({
 }: Props) => {
   const peutValider = usePeutValider();
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [enCours, setEnCours] = useState(new Map<number, Action>());
+  const executer = async (id: number, action: Action, mutation: () => Promise<void>) => {
+    if (enCours.has(id)) return;
+    setEnCours((precedent) => new Map(precedent).set(id, action));
+    try {
+      await mutation();
+    } finally {
+      setEnCours((precedent) => {
+        const suivant = new Map(precedent);
+        suivant.delete(id);
+        return suivant;
+      });
+    }
+  };
   const printRef = useRef<HTMLDivElement>(null);
 
   // T2 — Empty state illustré
@@ -108,30 +125,30 @@ export const JournalEcritures = ({
           const totalCredit  = lignes.reduce((s, l) => s + l.credit, 0);
           const equilibree   = Math.abs(totalDebit - totalCredit) < 0.01;
           const isOpen       = expanded === e.id;
+          const actionEnCours = enCours.get(e.id);
           const journalCls   = JOURNAL_COLORS[e.journal] ?? "bg-muted text-muted-foreground border-muted";
           const dateAffichee = e.date ?? (e.annee && e.mois
             ? `${e.annee}-${String(e.mois).padStart(2, "0")}-01`
             : "—");
 
           return (
-            <div
+            <Collapsible
               key={e.id}
+              open={isOpen}
+              onOpenChange={(open) => setExpanded(open ? e.id : null)}
               className={`border rounded-lg overflow-hidden transition-shadow ${
                 e.statut === "brouillon" ? "opacity-70 border-dashed" : "shadow-sm"
               }`}
             >
               {/* En-tête écriture */}
               <div
-                className="flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors"
-                onClick={() => setExpanded(isOpen ? null : e.id)}
+                className="flex items-center justify-between px-3 py-2.5"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {isOpen
-                    ? <ChevronDown  className="size-3.5 text-muted-foreground shrink-0" />
-                    : <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />}
+                <CollapsibleTrigger type="button" className="flex flex-1 items-center gap-2.5 min-w-0 rounded text-left focus-visible:ring-2 focus-visible:ring-ring">
+                  <ChevronRight className={`size-3.5 text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`} />
 
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="block min-w-0 space-y-0.5">
+                    <span className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-mono text-xs font-bold text-primary">{e.numeroPiece}</span>
                       {/* Badge journal coloré */}
                       <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${journalCls}`}>
@@ -147,13 +164,13 @@ export const JournalEcritures = ({
                           <AlertTriangle className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> Déséquilibre
                         </span>
                       )}
-                    </div>
-                    <p className="text-sm font-medium truncate">{e.libelle}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    </span>
+                    <span className="block text-sm font-medium truncate">{e.libelle}</span>
+                    <span className="block text-[11px] text-muted-foreground">
                       {dateAffichee} · {lignes.length} ligne{lignes.length > 1 ? "s" : ""}
-                    </p>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </CollapsibleTrigger>
 
                 <div className="flex items-center gap-2 shrink-0 ml-2">
                   {/* Totaux D/C visibles sur desktop */}
@@ -168,13 +185,16 @@ export const JournalEcritures = ({
 
                   {/* Actions chef compta */}
                   {isChefCompta && e.statut === "brouillon" && (
-                    <div className="flex items-center gap-1" onClick={(ev) => ev.stopPropagation()}>
+                    <div className="flex items-center gap-1">
                       {onValider && (
                         <Button size="icon" variant="ghost"
                           className="size-7 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950"
-                          onClick={() => onValider(e.id)} disabled={!peutValider(e.creePar)}
+                          onClick={() => executer(e.id, "valider", () => onValider(e.id))}
+                          disabled={!!actionEnCours || !peutValider(e.creePar)}
                           title={peutValider(e.creePar) ? "Valider" : MESSAGE_QUATRE_YEUX}>
-                          <Check className="size-3.5" />
+                          {actionEnCours === "valider"
+                            ? <Loader2 className="size-3.5 animate-spin" />
+                            : <Check className="size-3.5" />}
                         </Button>
                       )}
                       {onRejeter && (
@@ -182,18 +202,22 @@ export const JournalEcritures = ({
                           className="size-7 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950"
                           onClick={() => {
                             const motif = window.prompt("Motif du rejet :", "");
-                            if (motif?.trim()) onRejeter(e.id, motif.trim());
-                          }} title="Rejeter">
-                          <XCircle className="size-3.5" />
+                            if (motif?.trim()) void executer(e.id, "rejeter", () => onRejeter(e.id, motif.trim()));
+                          }} disabled={!!actionEnCours} title="Rejeter">
+                          {actionEnCours === "rejeter"
+                            ? <Loader2 className="size-3.5 animate-spin" />
+                            : <XCircle className="size-3.5" />}
                         </Button>
                       )}
                       {onSupprimer && (
                         <Button size="icon" variant="ghost"
                           className="size-7 text-destructive hover:bg-destructive/10"
                           onClick={() => {
-                            if (confirm("Supprimer définitivement cette écriture ?")) onSupprimer(e.id);
-                          }} title="Supprimer">
-                          <Trash2 className="size-3.5" />
+                            if (confirm("Supprimer définitivement cette écriture ?")) void executer(e.id, "supprimer", () => onSupprimer(e.id));
+                          }} disabled={!!actionEnCours} title="Supprimer">
+                          {actionEnCours === "supprimer"
+                            ? <Loader2 className="size-3.5 animate-spin" />
+                            : <Trash2 className="size-3.5" />}
                         </Button>
                       )}
                     </div>
@@ -202,7 +226,7 @@ export const JournalEcritures = ({
               </div>
 
               {/* T1/T2 — Détail lignes avec alternance et couleurs débit/crédit */}
-              {isOpen && (
+              <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
                 <div className="border-t bg-muted/10">
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs min-w-[480px]">
@@ -261,8 +285,8 @@ export const JournalEcritures = ({
                     </p>
                   )}
                 </div>
-              )}
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
           );
         })}
       </div>
