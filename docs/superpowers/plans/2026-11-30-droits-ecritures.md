@@ -66,3 +66,7 @@ Un GRH sans rôle comptable ne lit, ne modifie et ne supprime aucune écriture. 
 ## Risques
 - La vérification des écritures de paie reprend en SQL le calcul de `ecrituresPaie.ts`. Si ce calcul change, il faut changer les deux. Un test Vitest le rappellera en vérifiant les comptes et pièces attendus.
 - Les arrondis : `Math.round` (JS) et `round` (SQL) donnent le même résultat sur des montants positifs.
+- Les anciens rôles `saisie` et `comptable` ne font pas partie de `in_service_compta` : ils perdent l'accès aux écritures. Au 30/11/2026, aucun compte n'a l'un de ces rôles sans rôle comptable.
+
+## Mise en production (30/11/2026)
+Migration appliquée. Il reste sur la table les quatre politiques `ecritures_*`, les politiques du cabinet et `activite_restriction`. Requête de contrôle : aucun bulletin payé sans écritures. Lecture par le compte RH de TEST : 0 ligne ; par le compte comptable : 1 827 lignes.
