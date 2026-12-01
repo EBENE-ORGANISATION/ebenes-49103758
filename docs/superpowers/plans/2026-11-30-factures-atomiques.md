@@ -155,3 +155,9 @@ Codex demande que la base recalcule toutes les pièces attendues à l'encaisseme
 ## Risques
 - La contre-passation, l'annulation d'un mouvement, les retours et les sorties sont réécrits en SQL. Les tests SQL reprennent les cas des tests Vitest de `contrePassation`, `annulerMouvement`, `retoursFacture` et `sortiesFacture`.
 - Les anciens rôles `saisie` et `comptable` ont l'écriture sur les factures, mais pas sur les écritures. Ces opérations leur sont refusées en entier au lieu de l'être à moitié. Aucun compte n'a ces rôles sans rôle comptable.
+
+## Mise en production (01/12/2026)
+- Migration `20261202120000_factures_atomiques.sql` appliquée. Les six fonctions existent, `anon` n'a pas `EXECUTE`.
+- Application : web republié par Cloudflare Pages au push de `c64fd0f` ; Windows et Android publiés en version 2.6.5.
+- Vérification à l'écran sur TEST (compte admin) : validation de FAC-2026-090 (vente passée, 2 ramettes sorties), encaissement en banque (recette et `BQ-`, sans vente en double), annulation (`AN-VE-`, `AN-BQ-`, recette à la corbeille, stock rétabli), conversion de DEV-2026-002 en FAC-2026-017, refus de supprimer la sortie d'une facture annulée, suppression du mouvement 251 (stock 19 → 20). Données laissées en place.
+- Requêtes de contrôle (toutes sociétés, trois derniers jours) : aucune facture validée sans vente, payée sans règlement ou annulée non contre-passée ; aucun devis converti sans facture ; aucune sortie de stock manquante.
