@@ -177,35 +177,3 @@ export const ecrituresFacturePayee = (
   ecritureVenteFacture(f, annee, mois, activiteId),
   ...ecrituresReglementFacture(f, compteTresorerie, f.date, annee, mois, activiteId),
 ];
-
-/** La facture a déjà son écriture de vente (validée, non contre-passée). */
-export const aEcritureVente = (
-  ecritures: Pick<EcritureComptable, "factureId" | "journal" | "numeroPiece" | "statut">[],
-  f: Pick<Facture, "id" | "numero">,
-): boolean => ecritures.some((e) => e.factureId === f.id && e.journal === "VE" && e.numeroPiece === pieceVente(f.numero));
-
-/**
- * Contre-passation d'une écriture : mêmes comptes, débit et crédit inversés,
- * à la date de l'annulation. L'écriture d'origine est conservée.
- */
-export const contrePassation = (
-  e: Pick<EcritureComptable, "journal" | "numeroPiece" | "libelle" | "lignes" | "factureId" | "activiteId">,
-  date: string,
-  annee: number,
-  mois: number,
-): EcritureGeneree => ({
-  journal: e.journal,
-  numeroPiece: `AN-${e.numeroPiece}`,
-  libelle: `Annulation — ${e.libelle}`,
-  lignes: e.lignes.map((l) => ({ ...l, debit: l.credit, credit: l.debit, ...(l.base ? { base: -l.base } : {}) })),
-  statut: "valide",
-  factureId: e.factureId ?? null,
-  activiteId: e.activiteId ?? null,
-  date,
-  annee,
-  mois,
-});
-
-/** Écriture déjà contre-passée (ou elle-même une contre-passation). */
-export const estContrePassation = (e: Pick<EcritureComptable, "numeroPiece">): boolean =>
-  e.numeroPiece.startsWith("AN-");

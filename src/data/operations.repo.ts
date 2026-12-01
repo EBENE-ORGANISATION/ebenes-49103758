@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { periodeDeDate } from "@/lib/ebene-utils";
-import type { BulletinPaieRecord, EcritureComptable, Immobilisation, MouvementStock, Transaction } from "@/types/ebene";
+import type { BulletinPaieRecord, EcritureComptable, Facture, Immobilisation, MouvementStock, Transaction } from "@/types/ebene";
+import type { Json } from "@/integrations/supabase/types";
 import { fromTransaction } from "./transactions.repo";
 import { fromEcriture } from "./ecritures.repo";
 import { fromMouvement } from "./mouvementsStock.repo";
@@ -16,7 +17,67 @@ const lignesComptables = (sid: string, pieces: Pieces, annee = 0, mois = 0) =>
     return fromEcriture({ ...e, annee: a, mois: m }, a, m, sid);
   });
 
+const factureAttendue = (f: Facture): Json => {
+  const [annee, mois] = periodeDeDate(f.date, f.annee ?? 0, f.mois ?? 0);
+  return {
+    numero: f.numero, client: f.client, date: f.date,
+    annee: f.annee ?? annee, mois: f.mois ?? mois,
+    lignes: f.lignes as unknown as Json,
+    reduction: f.reduction ?? 0, avec_tva: f.avecTva ?? false,
+    total_ht: Number(f.totalHT), total_tva: Number(f.totalTva), total_ttc: Number(f.totalTtc),
+    taxe_sejour: Number(f.taxeSejour ?? 0), activite_id: f.activiteId ?? null,
+  };
+};
+
 export const operations = {
+  async validerFacture(sid: string, f: Facture, pieces: Pieces) {
+    const { error } = await supabase.rpc("valider_facture", {
+      p_societe: sid, p_facture: f.id, p_attendu: factureAttendue(f),
+      p_ecritures: lignesComptables(sid, pieces),
+    });
+    if (error) throw error;
+  },
+
+  async encaisserFacture(sid: string, f: Facture, t: Omit<Transaction, "id">, pieces: Pieces) {
+    const { data, error } = await supabase.rpc("encaisser_facture", {
+      p_societe: sid, p_facture: f.id, p_attendu: factureAttendue(f),
+      p_transaction: fromTransaction(t, ...periodeDeDate(t.date, f.annee ?? 0, f.mois ?? 0), sid),
+      p_ecritures: lignesComptables(sid, pieces),
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async annulerFacture(sid: string, id: number, date: string) {
+    const { error } = await supabase.rpc("annuler_facture", {
+      p_societe: sid, p_facture: id, p_date: date,
+    });
+    if (error) throw error;
+  },
+
+  async convertirProforma(sid: string, f: Facture, numero: string, date: string, pieces: Pieces) {
+    const { error } = await supabase.rpc("convertir_proforma", {
+      p_societe: sid, p_facture: f.id, p_attendu: factureAttendue(f),
+      p_numero: numero, p_date: date, p_ecritures: lignesComptables(sid, pieces),
+    });
+    if (error) throw error;
+  },
+
+  async convertirDevis(sid: string, id: number, numero: string, date: string) {
+    const { data, error } = await supabase.rpc("convertir_devis", {
+      p_societe: sid, p_devis: id, p_numero: numero, p_date: date,
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async supprimerMouvement(sid: string, id: number) {
+    const { error } = await supabase.rpc("supprimer_mouvement", {
+      p_societe: sid, p_mouvement: id,
+    });
+    if (error) throw error;
+  },
+
   async enregistrerTransaction(sid: string, annee: number, mois: number, t: Omit<Transaction, "id">, pieces: Pieces) {
     const { data, error } = await supabase.rpc("enregistrer_transaction", {
       p_societe: sid,

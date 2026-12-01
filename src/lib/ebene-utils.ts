@@ -489,6 +489,17 @@ export const messageErreur = (e: unknown, defaut: string, estCabinet = false): s
     case "MOUVEMENT_INVALIDE": return "Mouvement de stock invalide.";
     case "INVENTAIRE_INVALIDE": return "Inventaire invalide : vérifiez les articles et les quantités saisies.";
     case "IMMOBILISATION_NON_ACTIVE": return "Immobilisation introuvable ou non active.";
+    case "FACTURE_INTROUVABLE": return "Facture introuvable ou supprimée : rechargez la page.";
+    case "FACTURE_DEJA_VALIDEE": return "Cette facture est déjà validée.";
+    case "FACTURE_ANNULEE": return "Cette facture est annulée.";
+    case "FACTURE_MODIFIEE": return details || "Cette facture a été modifiée : rechargez la page.";
+    case "FACTURE_DEJA_PAYEE": return "Cette facture est déjà payée.";
+    case "FACTURE_NON_ENCAISSABLE": return "Cette facture ne peut pas être encaissée. Vérifiez qu’elle est validée et en attente de paiement.";
+    case "FACTURE_DEJA_ANNULEE": return "Cette facture est déjà annulée.";
+    case "FACTURE_NON_PROFORMA": return "Cette facture n’est plus une proforma.";
+    case "DEVIS_NON_CONVERTIBLE": return details || "Ce devis ne peut pas être converti en facture.";
+    case "MOUVEMENT_NON_ANNULABLE": return details || "Ce mouvement de stock ne peut pas être annulé.";
+    case "DROIT_INSUFFISANT": return details || "Vous n’avez pas les droits nécessaires pour effectuer cette opération.";
     case "PIECE_DIVERGENTE": return details || "Une pièce existe avec un contenu différent : vérifiez-la dans le journal.";
     case "PIECE_INVALIDE": return "Numéro de pièce incomplet.";
     case "insufficient_privilege": return "Vous n’avez pas les droits nécessaires pour effectuer cette opération.";

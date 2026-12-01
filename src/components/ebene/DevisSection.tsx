@@ -41,7 +41,7 @@ interface Props {
   data: MoisData;
   onAdd?: (d: Omit<Devis, "id">) => number;
   onRemove?: (id: number) => void;
-  onConvertir?: (id: number, numeroFacture: string) => void;
+  onConvertir?: (id: number, numeroFacture: string) => Promise<number | null>;
   /** Mise à jour d'un devis non encore converti / refusé. */
   onUpdate?: (id: number, patch: Partial<Devis>) => void;
   /** Articles du stock : une ligne peut reprendre un article (repris à la conversion en facture). */
@@ -101,6 +101,7 @@ export const DevisSection = ({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [conversionEnCours, setConversionEnCours] = useState(false);
   const [previewId, setPreviewId] = useState<number | null>(null);
   const [client, setClient] = useState("");
   const [date, setDate] = useState(todayISO());
@@ -485,14 +486,19 @@ export const DevisSection = ({
                         size="sm"
                         variant="outline"
                         className="gap-1 text-success border-success/30 hover:bg-success/10"
+                        disabled={conversionEnCours}
                         onClick={async () => {
-                          if (confirm(t("devis.confirm_convert"))) {
+                          if (conversionEnCours || !confirm(t("devis.confirm_convert"))) return;
+                          setConversionEnCours(true);
+                          try {
                             // Facture émise aujourd'hui : numéro de l'année en cours
                             const anneeEmission = new Date().getFullYear();
                             const apercu = societeConfig
                               ? genererNumeroFactureFmt(societeConfig, anneeEmission)
                               : prochainNumeroFactureFallback(anneeEmission, donneesMensuelles);
-                            onConvertir?.(d.id, await numeroDefinitif("facture", apercu, "", anneeEmission));
+                            await onConvertir(d.id, await numeroDefinitif("facture", apercu, "", anneeEmission));
+                          } finally {
+                            setConversionEnCours(false);
                           }
                         }}
                       >

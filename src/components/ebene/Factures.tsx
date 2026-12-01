@@ -36,21 +36,21 @@ interface Props {
   /** Articles du stock : une ligne peut vendre un article (sortie à la validation). */
   articles?: Article[];
   /** Annule une facture validée ou payée (contre-passation de ses écritures). */
-  onAnnuler?: (id: number) => void;
+  onAnnuler?: (id: number) => Promise<"ok" | "echec">;
   /** `compte` : 571 Caisse ou 521 Banque — compte d'encaissement du règlement. */
-  onMarquerPayee?: (id: number, compte: "521" | "571") => void;
-  onConvertir?: (id: number, num: string) => void;
+  onMarquerPayee?: (id: number, compte: "521" | "571") => Promise<"ok" | "echec">;
+  onConvertir?: (id: number, num: string) => Promise<"ok" | "echec">;
   onPreview: (f: Facture) => void;
   /** Si true, affiche les boutons Valider / Rejeter (chef compta). */
   isChefCompta?: boolean;
-  onValider?: (id: number) => void;
+  onValider?: (id: number) => Promise<"ok" | "echec">;
   onRejeter?: (id: number, motif: string) => void;
   /** Mise à jour partielle d'une facture non encore validée. */
   onUpdateFacture?: (id: number, patch: Partial<Facture>) => void;
   // Devis (optionnels)
   onAddDevis?: (d: Omit<Devis, "id">) => number;
   onRemoveDevis?: (id: number) => void;
-  onConvertirDevis?: (id: number, numeroFacture: string) => void;
+  onConvertirDevis?: (id: number, numeroFacture: string) => Promise<number | null>;
   onUpdateDevis?: (id: number, patch: Partial<Devis>) => void;
 }
 
@@ -138,6 +138,17 @@ export const Factures = ({
   const [numero, setNumero] = useState("");
   const [numeroEdited, setNumeroEdited] = useState(false);
   const [paiementFacture, setPaiementFacture] = useState<Facture | null>(null);
+  const [actionEnCours, setActionEnCours] = useState(false);
+
+  const executerAction = async (action: () => Promise<"ok" | "echec">) => {
+    if (actionEnCours) return;
+    setActionEnCours(true);
+    try {
+      return await action();
+    } finally {
+      setActionEnCours(false);
+    }
+  };
 
   const { currentSociete, societeConfig, refresh: refreshTenant } = useTenant();
   const { estClos } = useExercices(currentSociete?.id ?? null);
@@ -597,8 +608,8 @@ export const Factures = ({
                         size="icon"
                         variant="ghost"
                         className="size-8 text-success hover:text-success hover:bg-success/10"
-                        onClick={() => onValider(f.id)}
-                        disabled={!peutValider(f.creePar)}
+                        onClick={() => executerAction(() => onValider(f.id))}
+                        disabled={actionEnCours || !peutValider(f.creePar)}
                         title={peutValider(f.creePar) ? "Valider" : MESSAGE_QUATRE_YEUX}
                       >
                         <Check className="size-4" />
@@ -623,15 +634,17 @@ export const Factures = ({
                         size="sm"
                         variant="outline"
                         className="gap-1 text-info border-info/30 hover:bg-info/10"
+                        disabled={actionEnCours}
                         onClick={async () => {
-                          if (confirm("Convertir cette proforma en facture définitive, datée d'aujourd'hui ?")) {
+                          if (!confirm("Convertir cette proforma en facture définitive, datée d'aujourd'hui ?")) return;
+                          await executerAction(async () => {
                             // La facture est émise aujourd'hui : numéro de l'année en cours
                             const anneeEmission = Number(todayISO().slice(0, 4));
                             const apercu = societeConfig
                               ? genererNumeroFacture(societeConfig, anneeEmission)
                               : prochainNumeroFallback(false, anneeEmission, donneesMensuelles);
-                            onConvertir?.(f.id, await numeroDefinitif(apercu, "", false, anneeEmission));
-                          }
+                            return onConvertir(f.id, await numeroDefinitif(apercu, "", false, anneeEmission));
+                          });
                         }}
                       >
                         <RefreshCw className="size-3.5" /> Convertir
@@ -643,7 +656,7 @@ export const Factures = ({
                         className="gap-1 bg-success text-success-foreground hover:bg-success/90"
                         onClick={() => setPaiementFacture(f)}
                         // Encaissement possible seulement après validation par le chef comptable
-                        disabled={sv !== undefined && sv !== "valide"}
+                        disabled={actionEnCours || (sv !== undefined && sv !== "valide")}
                         title={sv !== undefined && sv !== "valide" ? "La facture doit d'abord être validée par le chef comptable" : undefined}
                       >
                         <Check className="size-3.5" /> Marquer payée
@@ -655,7 +668,8 @@ export const Factures = ({
                           size="sm"
                           variant="outline"
                           className="gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
-                          onClick={() => {
+                          disabled={actionEnCours}
+                          onClick={async () => {
                             if (confirm(
                               `Annuler la facture ${f.numero} ?
 
@@ -663,7 +677,7 @@ Elle restera dans la liste, au statut « annulée ». ` +
                               "Ses écritures seront contre-passées à la date du jour" +
                               (f.statut === "payee" ? " et sa recette retirée de la trésorerie." : "."),
                             )) {
-                              onAnnuler(f.id);
+                              await executerAction(() => onAnnuler(f.id));
                             }
                           }}
                           title="Une facture validée ou payée ne se supprime pas : elle s'annule"
@@ -697,7 +711,7 @@ Elle restera dans la liste, au statut « annulée ». ` +
       <OCRFacture open={!!onAdd && ocrOpen} onOpenChange={setOcrOpen} onExtracted={applyOCRDraft} nature="vente" />
 
       {/* Choix du compte d'encaissement au règlement d'une facture */}
-      <Dialog open={!!onMarquerPayee && paiementFacture != null} onOpenChange={(o) => { if (!o) setPaiementFacture(null); }}>
+      <Dialog open={!!onMarquerPayee && paiementFacture != null} onOpenChange={(o) => { if (!o && !actionEnCours) setPaiementFacture(null); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Règlement de la facture {paiementFacture?.numero}</DialogTitle>
@@ -719,9 +733,11 @@ Elle restera dans la liste, au statut « annulée ». ` +
                 key={compte}
                 variant="outline"
                 className="h-auto flex-col gap-1 py-4"
-                onClick={() => {
-                  if (paiementFacture) onMarquerPayee?.(paiementFacture.id, compte);
-                  setPaiementFacture(null);
+                disabled={actionEnCours}
+                onClick={async () => {
+                  if (!paiementFacture) return;
+                  const resultat = await executerAction(() => onMarquerPayee(paiementFacture.id, compte));
+                  if (resultat === "ok") setPaiementFacture(null);
                 }}
               >
                 <Icone className="size-5" />

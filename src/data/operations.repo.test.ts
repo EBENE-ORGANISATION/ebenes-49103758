@@ -104,3 +104,56 @@ it("traduit le code PostgREST d’une fonction indisponible", () => {
   expect(messageErreur({ code: "PGRST202", message: "Unknown function" }, "Échec"))
     .toBe("Fonction indisponible sur le serveur : la mise à jour de la base n'est pas encore appliquée");
 });
+
+it("transmet les paramètres des six opérations atomiques", async () => {
+  const f = {
+    id: 3, numero: "FAC-3", client: "Test", date, annee: 2026, mois: 11,
+    lignes: [{ description: "Article", montant: 100, quantite: 1, articleId: 2 }],
+    statut: "en_attente", totalHT: 100, totalTva: 0, totalTtc: 100,
+  } as const;
+  const facture = { ...f, lignes: [...f.lignes], reduction: 0, avecTva: false };
+  const recette = { date, desc: "Facture", type: "r", m: 100, source: "facture", factureId: 3, tresorerie: "521" } as const;
+  const base = { p_societe: "s", p_facture: 3 };
+  const p_attendu = {
+    numero: "FAC-3", client: "Test", date, annee: 2026, mois: 11, lignes: f.lignes,
+    reduction: 0, avec_tva: false, total_ht: 100, total_tva: 0, total_ttc: 100, taxe_sejour: 0, activite_id: null,
+  };
+  const vente = { ...pieces[0], journal: "VE", numeroPiece: "VE-FAC-3", factureId: 3, date } as const;
+  const p_ecritures = [expect.objectContaining({ ...ligne, facture_id: 3, numero_piece: "VE-FAC-3" })];
+
+  await operations.validerFacture("s", facture, [vente]);
+  await expect(operations.encaisserFacture("s", facture, recette, [vente])).resolves.toBe(7);
+  await operations.annulerFacture("s", 3, date);
+  await operations.convertirProforma("s", facture, "FAC-4", date, []);
+  await expect(operations.convertirDevis("s", 8, "FAC-5", date)).resolves.toBe(7);
+  await operations.supprimerMouvement("s", 9);
+
+  expect(rpc.mock.calls).toEqual([
+    ["valider_facture", { ...base, p_attendu, p_ecritures }],
+    ["encaisser_facture", { ...base, p_attendu, p_ecritures, p_transaction: expect.objectContaining({
+      ...ligne, type: "r", montant: 100, source: "facture", facture_id: 3, tresorerie: "521",
+    }) }],
+    ["annuler_facture", { ...base, p_date: date }],
+    ["convertir_proforma", { ...base, p_attendu, p_numero: "FAC-4", p_date: date, p_ecritures: [] }],
+    ["convertir_devis", { p_societe: "s", p_devis: 8, p_numero: "FAC-5", p_date: date }],
+    ["supprimer_mouvement", { p_societe: "s", p_mouvement: 9 }],
+  ]);
+});
+
+it.each([
+  ["FACTURE_INTROUVABLE", "Facture introuvable"],
+  ["FACTURE_DEJA_VALIDEE", "déjà validée"],
+  ["FACTURE_ANNULEE", "est annulée"],
+  ["FACTURE_MODIFIEE", "Détail du serveur"],
+  ["FACTURE_DEJA_PAYEE", "déjà payée"],
+  ["FACTURE_NON_ENCAISSABLE", "ne peut pas être encaissée"],
+  ["FACTURE_DEJA_ANNULEE", "déjà annulée"],
+  ["FACTURE_NON_PROFORMA", "proforma"],
+  ["DEVIS_NON_CONVERTIBLE", "Détail du serveur"],
+  ["MOUVEMENT_NON_ANNULABLE", "Détail du serveur"],
+  ["DROIT_INSUFFISANT", "Détail du serveur"],
+  ["EXERCICE_CLOTURE: 2026", "Cet exercice est clôturé"],
+])("affiche le message attendu pour %s", (message, attendu) => {
+  const code = message === "DROIT_INSUFFISANT" ? "42501" : "P0001";
+  expect(messageErreur({ code, message, details: "Détail du serveur" }, "Échec")).toContain(attendu);
+});

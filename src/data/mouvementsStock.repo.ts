@@ -65,13 +65,4 @@ export const mouvementsStock = {
     }
     return result;
   },
-
-  async remove(id: number, societeId: string): Promise<void> {
-    const { error } = await supabase
-      .from("mouvements_stock")
-      .delete()
-      .eq("id", id)
-      .eq("societe_id", societeId);
-    if (error) throw error;
-  },
 };

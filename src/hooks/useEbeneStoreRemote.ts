@@ -28,9 +28,9 @@ import {
   MOIS_NOMS,
 } from "@/types/ebene";
 import { moisKey, genererMatricule, messageErreur as traduireErreur, tauxPourMois, todayISO, periodeDeDate, formatMontant, formatSolde } from "@/lib/ebene-utils";
-import { aEcritureVente, contrePassation, ecritureVenteFacture, ecrituresReglementFacture, estContrePassation } from "@/lib/ecrituresFacture";
+import { ecritureVenteFacture, ecrituresReglementFacture } from "@/lib/ecrituresFacture";
 import { depassementConges, messageDepassementConges } from "@/lib/conges";
-import { manquesStock, messageManques, retoursFacture, sortiesFacture } from "@/lib/venteStock";
+import { manquesStock, messageManques } from "@/lib/venteStock";
 import { transactionAchatStock, type AchatStock } from "@/lib/achatStock";
 import {
   ecritureAcquisitionImmo, ecrituresDeTransaction, estEcritureDeTransaction, pieceImmobilisation, soldeCaisse, avecCaisseAnnexe,
@@ -38,11 +38,6 @@ import {
 } from "@/lib/ecrituresTresorerie";
 import { backupToDrive, type EbeneStoreLike } from "@/lib/googleDrive";
 import { amortissementsAnneeAvecCessions } from "@/lib/cessionImmo";
-import {
-  appliquerMouvement,
-  annulerMouvement,
-  ErreurStock,
-} from "@/lib/stock";
 import { logAction } from "@/lib/audit";
 
 // ─── Hooks data relationnels ─────────────────────────────────────────────────
@@ -605,105 +600,46 @@ export const useEbeneStoreRemote = (
     [tqFactures, tqTransactions, markSignificantWrite, supprimerEcrituresLiees, log, messageErreur],
   );
 
-  /** Écriture de vente (VE) d'une facture validée, si elle n'existe pas encore. */
-  const passerVente = useCallback(
-    async (annee: number, mois: number, f: Facture) => {
-      if (f.statut === "proforma" || f.statut === "annulee") return;
-      const toutes = (Object.values(tqEcritures.ecritures) as EcritureComptable[][]).flat();
-      if (aEcritureVente(toutes, f)) return;
-      await tqEcritures.addEcriture(annee, mois, ecritureVenteFacture(f, annee, mois, f.activiteId ?? null));
-    },
-    [tqEcritures],
-  );
-
-  /**
-   * Marque une facture comme payée :
-   *  - transaction de recette (TTC) ;
-   *  - écriture VE de constatation de la vente (Client 4111 / Produit / TVA 4431) ;
-   *  - écriture d'encaissement (Banque 521 ou Caisse 571 / Client 4111), qui
-   *    solde le compte client. `compteTresorerie` est choisi par l'utilisateur.
-   */
   const marquerPayee = useCallback(
-    (annee: number, mois: number, factureId: number, compteTresorerie: "521" | "571" = "521") => {
-      const key = moisKey(annee, mois);
-      const f = (tqFactures.factures[key] ?? []).find((x) => x.id === factureId);
-      if (!f || f.statut === "payee" || f.statut === "proforma" || f.statut === "annulee") return;
-      if (f.statutValidation !== undefined && f.statutValidation !== "valide") {
+    async (annee: number, mois: number, factureId: number, compteTresorerie: "521" | "571" = "521"): Promise<"ok" | "echec"> => {
+      const f = (tqFactures.factures[moisKey(annee, mois)] ?? []).find((x) => x.id === factureId);
+      if (!societeId || !f) return "echec";
+      if (f.statut === "en_attente" && f.statutValidation !== undefined && f.statutValidation !== "valide") {
         toast.error("La facture doit d'abord être validée par le chef comptable avant d'être encaissée.");
-        return;
+        return "echec";
       }
 
-      const aid = f.activiteId ?? null; // l'activité de la facture
-      // Encaissement daté du jour (jamais avant la facture) : la recette et la
-      // TVA sur services exigible à l'encaissement tombent dans le mois du paiement.
-      const datePaiement = todayISO() < f.date ? f.date : todayISO();
-      const [pa, pm] = datePaiement.split("-").map(Number);
-      const toutes = (Object.values(tqEcritures.ecritures) as EcritureComptable[][]).flat();
-      const venteDejaPassee = aEcritureVente(toutes, f);
-      void tqTransactions.addTransaction(pa, pm, {
-        date: datePaiement,
-        desc: `Facture ${f.numero} — ${f.client}`,
-        type: "r",
-        m: f.totalTtc,
-        source: "facture",
-        factureId: f.id,
-        activite: f.activite,
-        activiteId: aid,
-        tresorerie: compteTresorerie,
-      })
-        .then(async (trans) => {
-          // La base refuse l'encaissement d'une facture non validée : la recette
-          // créée est alors retirée.
-          await tqFactures.updateFacture(factureId, {
-            statut: "payee",
-            transactionId: trans.id,
-            compteTresorerie,
-          }).catch(async (e) => {
-            await tqTransactions.removeTransaction(trans.id).catch(() => undefined);
-            throw e;
-          });
-          // Règlement BQ/CA (et TVA sur services devenue exigible), liés à la
-          // facture : le tableau de bord ne les recompte pas (la recette est
-          // déjà la transaction). La vente (VE) est passée à la validation ; une
-          // facture validée avant ce changement la reçoit ici, à sa date.
-          const ecritures = [
-            ...(venteDejaPassee ? [] : [ecritureVenteFacture(f, annee, mois, aid)]),
-            ...ecrituresReglementFacture(f, compteTresorerie, datePaiement, pa, pm, aid),
-          ];
-          await Promise.all(
-            ecritures.map((e) => tqEcritures.addEcriture(e.annee!, e.mois!, avecCaisseAnnexe(e, caisses.compteDe(aid), caisses.nomDe(aid)))),
-          );
-        })
-        .then(() => {
-          log("MARQUER_PAYEE", "factures", factureId, null, {
-            factureId,
-            datePaiement,
-            ecriture: venteDejaPassee ? "règlement" : "VE et règlement",
-          });
-          markSignificantWrite();
-        })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors du marquage comme payée")));
-    },
-    [tqFactures, tqTransactions, tqEcritures, markSignificantWrite, log, caisses, messageErreur],
-  );
-
-  /** Mouvements d'une facture, enregistrés un par un avec leurs erreurs. */
-  const mouvementsFacture = useCallback(
-    async (mvts: Omit<MouvementStock, "id">[]): Promise<string[]> => {
-      if (!societeId) return ["Société introuvable"];
-      const erreurs: string[] = [];
-      for (const m of mvts) {
-        const [annee, mois] = m.date.split("-").map(Number);
-        try {
-          await operations.mouvementStock(societeId, annee, mois, m);
-          await invalider("articles", "mouvements_stock");
-        } catch (err) {
-          erreurs.push(messageErreur(err, "Erreur lors de l’enregistrement du mouvement de stock"));
-        }
+      const aid = f.activiteId ?? null;
+      // La recette et la TVA sur services tombent dans le mois du paiement.
+      const aujourdHui = todayISO();
+      const datePaiement = aujourdHui < f.date ? f.date : aujourdHui;
+      const [pa, pm] = periodeDeDate(datePaiement, annee, mois);
+      try {
+        const ecritures = [
+          ecritureVenteFacture(f, annee, mois, aid),
+          ...ecrituresReglementFacture(f, compteTresorerie, datePaiement, pa, pm, aid),
+        ].map((e) => avecCaisseAnnexe(e, caisses.compteDe(aid), caisses.nomDe(aid)));
+        const transactionId = await operations.encaisserFacture(societeId, f, {
+          date: datePaiement,
+          desc: `Facture ${f.numero} — ${f.client}`,
+          type: "r",
+          m: f.totalTtc,
+          source: "facture",
+          factureId: f.id,
+          activite: f.activite,
+          activiteId: aid,
+          tresorerie: compteTresorerie,
+        }, ecritures);
+        await invalider("factures", "transactions", "ecritures_comptables");
+        log("MARQUER_PAYEE", "factures", factureId, f, { factureId, transactionId, datePaiement });
+        markSignificantWrite();
+        return "ok";
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors du marquage comme payée"));
+        return "echec";
       }
-      return erreurs;
     },
-    [societeId, invalider, messageErreur],
+    [societeId, tqFactures.factures, invalider, markSignificantWrite, log, caisses, messageErreur],
   );
 
   const addEntreeStockAchat = useCallback(
@@ -804,72 +740,70 @@ export const useEbeneStoreRemote = (
    * Annule une facture validée ou payée par contre-passation.
    */
   const annulerFacture = useCallback(
-    (annee: number, mois: number, factureId: number) => {
+    async (annee: number, mois: number, factureId: number): Promise<"ok" | "echec"> => {
+      if (!societeId) return "echec";
       const f = (tqFactures.factures[moisKey(annee, mois)] ?? []).find((x) => x.id === factureId);
-      if (!f || f.statut === "annulee") return;
-      const date = todayISO();
-      const [aa, mm] = date.split("-").map(Number);
-      const aContrePasser = (Object.values(tqEcritures.ecritures) as EcritureComptable[][]).flat()
-        .filter((e) => e.factureId === factureId && e.statut !== "brouillon" && !estContrePassation(e));
-      void tqFactures.updateFacture(factureId, { statut: "annulee", transactionId: null })
-        .then(async () => {
-          await Promise.all(aContrePasser.map((e) => tqEcritures.addEcriture(aa, mm, contrePassation(e, date, aa, mm))));
-          if (f.transactionId) await tqTransactions.removeTransaction(f.transactionId);
-          // Articles vendus remis en stock
-          const mouvements = (Object.values(tqMouvements.mouvementsStock) as MouvementStock[][]).flat();
-          const erreursStock = await mouvementsFacture(retoursFacture(f, mouvements, articles, date));
-          if (erreursStock.length) toast.error(`Retour en stock incomplet : ${erreursStock.join(" ; ")}`);
-          log("ANNULER_FACTURE", "factures", factureId, f, { statut: "annulee", contrePassations: aContrePasser.length });
-          markSignificantWrite();
-          toast.success(`Facture ${f.numero} annulée`);
-        })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de l'annulation de la facture")));
+      try {
+        await operations.annulerFacture(societeId, factureId, todayISO());
+        await invalider("factures", "transactions", "ecritures_comptables", "articles", "mouvements_stock");
+        log("ANNULER_FACTURE", "factures", factureId, f, { statut: "annulee" });
+        markSignificantWrite();
+        toast.success(`Facture ${f?.numero ?? factureId} annulée`);
+        return "ok";
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors de l'annulation de la facture"));
+        return "echec";
+      }
     },
-    [tqFactures, tqEcritures, tqTransactions, tqMouvements, articles, mouvementsFacture, markSignificantWrite, log, messageErreur],
+    [societeId, tqFactures.factures, invalider, markSignificantWrite, log, messageErreur],
   );
 
   const convertirProforma = useCallback(
-    (annee: number, mois: number, factureId: number, nouveauNumero: string) => {
+    async (annee: number, mois: number, factureId: number, nouveauNumero: string): Promise<"ok" | "echec"> => {
       const f = (tqFactures.factures[moisKey(annee, mois)] ?? []).find((x) => x.id === factureId);
-      // La facture est émise le jour de la conversion (elle change de mois si besoin)
+      if (!societeId || !f) return "echec";
       const date = todayISO();
       const [a, m] = periodeDeDate(date, annee, mois);
-      if (a !== annee || m !== mois) toast.info(`Facture enregistrée en ${MOIS_NOMS[m - 1]} ${a}, mois de sa date d'émission.`);
-      void tqFactures.updateFacture(factureId, {
-        statut: "en_attente",
-        numero: nouveauNumero,
-        date,
-      })
-        .then(async () => {
-          // Proforma déjà validé : la vente se comptabilise à la conversion
-          if (f && f.statutValidation === "valide") await passerVente(a, m, { ...f, statut: "en_attente", numero: nouveauNumero, date });
-        })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la conversion du proforma")));
+      const patch = { statut: "en_attente", numero: nouveauNumero, date } as const;
+      const validee = f.statutValidation === "valide";
+      try {
+        const pieces = validee ? [ecritureVenteFacture({ ...f, ...patch }, a, m, f.activiteId ?? null)] : [];
+        await operations.convertirProforma(societeId, f, nouveauNumero, date, pieces);
+        await invalider("factures", "ecritures_comptables", "articles", "mouvements_stock");
+        log("CONVERTIR_PROFORMA", "factures", factureId, f, patch);
+        if (a !== annee || m !== mois) toast.info(`Facture enregistrée en ${MOIS_NOMS[m - 1]} ${a}, mois de sa date d'émission.`);
+        return "ok";
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors de la conversion du proforma"));
+        return "echec";
+      }
     },
-    [tqFactures, passerVente, messageErreur],
+    [societeId, tqFactures.factures, invalider, log, messageErreur],
   );
 
   const validerFacture = useCallback(
-    (annee: number, mois: number, id: number) => {
+    async (annee: number, mois: number, id: number): Promise<"ok" | "echec"> => {
       const f = (tqFactures.factures[moisKey(annee, mois)] ?? []).find((x) => x.id === id);
-      // Articles vendus : la facture n'est validée que si le stock les couvre
-      const manques = f ? manquesStock(f.lignes, articles) : [];
+      if (!societeId || !f) return "echec";
+      const proforma = f.statut === "proforma";
+      const manques = proforma ? [] : manquesStock(f.lignes, articles);
       if (manques.length) {
         toast.error(messageManques(manques));
-        return;
+        return "echec";
       }
-      void tqFactures.validerFacture(id)
-        .then(async () => {
-          log("VALIDER_FACTURE", "factures", id, null, { id });
-          if (!f) return;
-          // La vente est comptabilisée dès la validation (pas pour un proforma)
-          await passerVente(annee, mois, f).catch((e) => toast.error(messageErreur(e, "Écriture de vente non créée")));
-          const erreursStock = await mouvementsFacture(sortiesFacture(f, f.date));
-          if (erreursStock.length) toast.error(`Sortie de stock incomplète : ${erreursStock.join(" ; ")}`);
-        })
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la validation de la facture")));
+      try {
+        const pieces = proforma ? [] : [ecritureVenteFacture(f, annee, mois, f.activiteId ?? null)];
+        await operations.validerFacture(societeId, f, pieces);
+        if (proforma) await invalider("factures");
+        else await invalider("factures", "ecritures_comptables", "articles", "mouvements_stock");
+        log("VALIDER_FACTURE", "factures", id, null, { id });
+        return "ok";
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors de la validation de la facture"));
+        return "echec";
+      }
     },
-    [tqFactures, articles, mouvementsFacture, log, passerVente, messageErreur],
+    [societeId, tqFactures.factures, articles, invalider, log, messageErreur],
   );
 
   const rejeterFacture = useCallback(
@@ -915,50 +849,23 @@ export const useEbeneStoreRemote = (
   );
 
   const convertirDevisEnFacture = useCallback(
-    (annee: number, mois: number, devisId: number, numeroFacture: string): number | null => {
-      const key = moisKey(annee, mois);
-      const d = (tqDevis.devis[key] ?? []).find((x) => x.id === devisId);
-      if (!d) return null;
-      // Garde-fou : un devis refusé ou déjà converti ne génère pas de facture
-      if (d.statut === "refuse" || d.statut === "converti") {
-        toast.error(d.statut === "refuse"
-          ? "Ce devis a été refusé : il ne peut pas être converti en facture."
-          : "Ce devis a déjà été converti en facture.");
-        return null;
-      }
-      // La facture est émise le jour de la conversion, pas à la date du devis
+    async (annee: number, mois: number, devisId: number, numeroFacture: string): Promise<number | null> => {
+      if (!societeId) return null;
+      const d = (tqDevis.devis[moisKey(annee, mois)] ?? []).find((x) => x.id === devisId);
       const dateFacture = todayISO();
       const [aFact, mFact] = periodeDeDate(dateFacture, annee, mois);
-      if (aFact !== annee || mFact !== mois) toast.info(`Facture enregistrée en ${MOIS_NOMS[mFact - 1]} ${aFact}, mois de sa date d'émission.`);
-      void tqFactures.createFacture(aFact, mFact, {
-        numero: numeroFacture,
-        client: d.client,
-        date: dateFacture,
-        lignes: d.lignes,
-        reduction: d.reduction,
-        avecTva: d.avecTva,
-        statut: "en_attente",
-        transactionId: null,
-        totalHT: d.totalHT,
-        totalTva: d.totalTva,
-        totalTtc: d.totalTtc,
-        activite: d.activite,
-        activiteId: d.activiteId ?? null,
-      })
-        .then((facture) =>
-          tqDevis.updateDevis(devisId, { statut: "converti", factureId: facture.id })
-            .then(() =>
-              log("CONVERTIR_DEVIS", "devis", devisId, d, {
-                ...d,
-                statut: "converti",
-                factureId: facture.id,
-              })
-            )
-        )
-        .catch((e) => toast.error(messageErreur(e, "Erreur lors de la conversion du devis en facture")));
-      return null; // ID disponible après invalidation TQ
+      try {
+        const factureId = await operations.convertirDevis(societeId, devisId, numeroFacture, dateFacture);
+        await invalider("factures", "devis");
+        log("CONVERTIR_DEVIS", "devis", devisId, d, { statut: "converti", factureId });
+        if (aFact !== annee || mFact !== mois) toast.info(`Facture enregistrée en ${MOIS_NOMS[mFact - 1]} ${aFact}, mois de sa date d'émission.`);
+        return factureId;
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors de la conversion du devis en facture"));
+        return null;
+      }
     },
-    [tqDevis, tqFactures, log, messageErreur],
+    [societeId, tqDevis.devis, invalider, log, messageErreur],
   );
 
   // ─── GRH : Primes → table relationnelle ──────────────────────────────────
@@ -1326,43 +1233,21 @@ export const useEbeneStoreRemote = (
     [societeId, invalider, messageErreur],
   );
 
-  /**
-   * Supprime un mouvement et retire son effet du stock actuel (voir
-   * annulerMouvement). Si l'annulation est impossible (entrée déjà consommée,
-   * ajustement sans écart connu), rien n'est supprimé.
-   */
   const removeMouvementStock = useCallback(
-    (annee: number, mois: number, id: number) => {
-      const key = moisKey(annee, mois);
-      const mvt = (tqMouvements.mouvementsStock[key] ?? []).find((x) => x.id === id);
-      if (!mvt || !societeId) return;
-
-      void tqArticles.ajusterStock(mvt.articleId, (actuel) => annulerMouvement(actuel, mvt))
-        .then(() =>
-          tqMouvements.removeMouvement(id).catch(async (err) => {
-            // Suppression échouée : on réapplique le mouvement
-            await tqArticles.ajusterStock(mvt.articleId, (a) => appliquerMouvement(a, mvt))
-              .catch(() => undefined);
-            throw err;
-          }),
-        )
-        .then(() => {
-          // Entrée achetée : sa dépense d'achat (et ses écritures) est retirée aussi
-          if (!mvt.transactionId) return;
-          const cle = Object.keys(tqTransactions.transactions)
-            .find((k) => (tqTransactions.transactions[k] ?? []).some((t) => t.id === mvt.transactionId));
-          if (cle) {
-            const [a, m] = cle.split("-").map(Number);
-            removeTransaction(a, m, mvt.transactionId);
-          }
-        })
-        .catch((err) =>
-          toast.error(err instanceof ErreurStock || (err instanceof Error && /simultan/.test(err.message))
-            ? err.message
-            : "Erreur lors de la suppression du mouvement de stock"),
-        );
+    async (annee: number, mois: number, id: number): Promise<"ok" | "echec"> => {
+      if (!societeId) return "echec";
+      const mvt = (tqMouvements.mouvementsStock[moisKey(annee, mois)] ?? []).find((x) => x.id === id);
+      try {
+        await operations.supprimerMouvement(societeId, id);
+        await invalider("articles", "mouvements_stock", "transactions", "ecritures_comptables");
+        log("SUPPRIMER_MOUVEMENT", "mouvements_stock", id, mvt, null);
+        return "ok";
+      } catch (e) {
+        toast.error(messageErreur(e, "Erreur lors de la suppression du mouvement de stock"));
+        return "echec";
+      }
     },
-    [tqMouvements, societeId, tqArticles, tqTransactions.transactions, removeTransaction],
+    [societeId, tqMouvements.mouvementsStock, invalider, log, messageErreur],
   );
 
   // ─── Sanctions → table relationnelle ─────────────────────────────────────

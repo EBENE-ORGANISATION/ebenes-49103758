@@ -2486,6 +2486,30 @@ export type Database = {
         }
         Returns: number
       }
+      valider_facture: {
+        Args: { p_societe: string; p_facture: number; p_attendu: Json; p_ecritures: Json }
+        Returns: undefined
+      }
+      encaisser_facture: {
+        Args: { p_societe: string; p_facture: number; p_attendu: Json; p_transaction: Json; p_ecritures: Json }
+        Returns: number
+      }
+      annuler_facture: {
+        Args: { p_societe: string; p_facture: number; p_date: string }
+        Returns: undefined
+      }
+      convertir_proforma: {
+        Args: { p_societe: string; p_facture: number; p_attendu: Json; p_numero: string; p_date: string; p_ecritures: Json }
+        Returns: undefined
+      }
+      convertir_devis: {
+        Args: { p_societe: string; p_devis: number; p_numero: string; p_date: string }
+        Returns: number
+      }
+      supprimer_mouvement: {
+        Args: { p_societe: string; p_mouvement: number }
+        Returns: undefined
+      }
       ceder_immobilisation: {
         Args: {
           p_societe: string

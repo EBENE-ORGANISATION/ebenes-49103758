@@ -44,7 +44,7 @@ interface Props {
   onAddMouvement?: (annee: number, mois: number, m: Omit<MouvementStock, "id">) => Promise<boolean>;
   /** Entrée achetée : mouvement + dépense d'achat (et ses écritures). */
   onAddEntreeAchat?: (annee: number, mois: number, m: Omit<MouvementStock, "id">, achat: AchatStock) => Promise<Resultat>;
-  onRemoveMouvement?: (annee: number, mois: number, id: number) => void;
+  onRemoveMouvement?: (annee: number, mois: number, id: number) => Promise<Resultat>;
   /** Transfert de stock vers une autre activité. */
   onTransferer?: (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }) => Promise<Resultat>;
   /** Constate la valeur du stock de fin de mois en comptabilité (chef compta). */
@@ -136,7 +136,6 @@ export const Stock = (props: Props) => {
             onAddAchat={onAddEntreeAchat}
             onTransferer={onTransferer}
             onRemove={onRemoveMouvement}
-            isChefCompta={isChefCompta}
           />
         </TabsContent>
 
@@ -330,15 +329,14 @@ const ArticlesPanel = ({
 
 // ─── Mouvements ────────────────────────────────────────────────────────────
 const MouvementsPanel = ({
-  annee, mois, mouvements, articles, fournisseurs, onAdd, onAddAchat, onTransferer, onRemove, isChefCompta,
+  annee, mois, mouvements, articles, fournisseurs, onAdd, onAddAchat, onTransferer, onRemove,
 }: {
   annee: number; mois: number; mouvements: MouvementStock[]; articles: Article[];
   fournisseurs: Fournisseur[];
   onAdd?: (annee: number, mois: number, m: Omit<MouvementStock, "id">) => Promise<boolean>;
   onAddAchat?: (annee: number, mois: number, m: Omit<MouvementStock, "id">, achat: AchatStock) => Promise<Resultat>;
   onTransferer?: (annee: number, mois: number, t: { articleId: number; quantite: number; activiteDestination: string; date: string; reference?: string }) => Promise<Resultat>;
-  onRemove?: (annee: number, mois: number, id: number) => void;
-  isChefCompta?: boolean;
+  onRemove?: Props["onRemoveMouvement"];
 }) => {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(todayISO());
@@ -351,6 +349,7 @@ const MouvementsPanel = ({
   const [pu, setPu] = useState("");
   const [motif, setMotif] = useState("");
   const [reference, setReference] = useState("");
+  const [suppressionEnCours, setSuppressionEnCours] = useState(false);
   // Entrée achetée : la dépense d'achat est enregistrée avec le mouvement
   const [comptabiliser, setComptabiliser] = useState(true);
   const [compteAchat, setCompteAchat] = useState<CompteAchatStock>("601");
@@ -562,8 +561,22 @@ const MouvementsPanel = ({
                     {m.motif && <p className="text-xs italic text-muted-foreground">{m.motif}</p>}
                   </div>
                 </div>
-                {isChefCompta && onRemove && (
-                  <Button size="icon" variant="ghost" className="size-8 text-destructive hover:bg-destructive/10" onClick={() => { if (confirm("Supprimer ce mouvement ? (le stock sera ajusté en sens inverse)")) onRemove?.(annee, mois, m.id); }}>
+                {onRemove && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-8 text-destructive hover:bg-destructive/10"
+                    disabled={suppressionEnCours}
+                    onClick={async () => {
+                      if (suppressionEnCours || !confirm("Supprimer ce mouvement ? (le stock sera ajusté en sens inverse)")) return;
+                      setSuppressionEnCours(true);
+                      try {
+                        await onRemove(annee, mois, m.id);
+                      } finally {
+                        setSuppressionEnCours(false);
+                      }
+                    }}
+                  >
                     <Trash2 className="size-4" />
                   </Button>
                 )}

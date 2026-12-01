@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
-  aEcritureVente, contrePassation, ecrituresFacturePayee, ecrituresReglementFacture, ecritureVenteFacture, estContrePassation,
+  ecrituresFacturePayee, ecrituresReglementFacture, ecritureVenteFacture,
 } from "./ecrituresFacture";
-import { fiscaliteDepuisEcritures, soldesExercice } from "./etatsFinanciers";
+import { fiscaliteDepuisEcritures } from "./etatsFinanciers";
 
 const equilibre = (lignes: { debit: number; credit: number }[]) =>
   lignes.reduce((s, l) => s + l.debit, 0) === lignes.reduce((s, l) => s + l.credit, 0);
@@ -47,12 +47,6 @@ describe("vente à la validation, règlement au paiement", () => {
     const [ca] = ecrituresReglementFacture(f, "571", "2026-10-03", 2026, 10, "act-1");
     expect(ca).toMatchObject({ journal: "CA", numeroPiece: "CA-FAC-007", activiteId: "act-1" });
     expect(ca.lignes[0]).toMatchObject({ compte: "571", debit: 100000 });
-  });
-
-  it("reconnaît une facture dont la vente est déjà passée", () => {
-    const ve = { ...ecritureVenteFacture(facture, 2026, 10, null), id: 1 };
-    expect(aEcritureVente([ve], facture)).toBe(true);
-    expect(aEcritureVente([ve], { id: 8, numero: "FAC-008" })).toBe(false);
   });
 
   it("facture payée en une fois (ancienne facture) : vente, règlement et TVA exigible", () => {
@@ -118,31 +112,6 @@ describe("taxe de séjour", () => {
   });
 });
 
-describe("contrePassation", () => {
-  it("inverse débit et crédit, à la date de l'annulation : les soldes reviennent à zéro", () => {
-    const origine = ecrituresFacturePayee(facture, "521", 2026, 10, null);
-    const annulation = origine.map((e) => contrePassation(e, "2026-10-20", 2026, 10));
-    expect(annulation[0].numeroPiece).toBe("AN-VE-FAC-007");
-    expect(annulation[0].libelle).toBe("Annulation — Facture FAC-007 — Client A");
-    expect(annulation[0]).toMatchObject({ statut: "valide", factureId: 7, date: "2026-10-20" });
-    expect(annulation[0].lignes[0]).toMatchObject({ compte: "4111", debit: 0, credit: 118000 });
-    expect(annulation.every((e) => equilibre(e.lignes))).toBe(true);
-
-    const toutes = [...origine, ...annulation].map((e, i) => ({ ...e, id: i + 1 }));
-    const soldes = soldesExercice({ "2026-10": { ecritures: toutes } } as never, 2026);
-    expect([...soldes.keys()].sort()).toEqual(["4111", "4432", "4438", "521", "706"]);
-    for (const solde of soldes.values()) expect(solde).toBe(0);
-    // La déclaration aussi revient à zéro (base de TVA contre-passée)
-    const f = fiscaliteDepuisEcritures(toutes as never);
-    expect([f.caHT, f.caTaxable, f.tvaCollectee]).toEqual([0, 0, 0]);
-  });
-
-  it("reconnaît une contre-passation", () => {
-    expect(estContrePassation({ numeroPiece: "AN-VE-FAC-007" })).toBe(true);
-    expect(estContrePassation({ numeroPiece: "VE-FAC-007" })).toBe(false);
-  });
-});
-
 describe("facture multi-activités : un produit par activité", () => {
   const multi = {
     ...facture,
@@ -178,10 +147,5 @@ describe("facture multi-activités : un produit par activité", () => {
     const l706 = ve.lignes.find((l) => l.compte === "706")!;
     expect(l706.credit).toBe(100000);
     expect(l706.activiteId).toBeUndefined();
-  });
-
-  it("la contre-passation garde l'activité de chaque ligne", () => {
-    const an = contrePassation({ ...ecritureVenteFacture(multi, 2026, 10, "info") }, "2026-11-01", 2026, 11);
-    expect(an.lignes.filter((l) => l.compte === "706").map((l) => [l.activiteId, l.debit])).toEqual([["info", 450000], ["entretien", 75000], ["hotel", 75000]]);
   });
 });

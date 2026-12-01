@@ -65,7 +65,7 @@ const Index = () => {
   const [showRecap, setShowRecap] = useState(false);
   const [showArchives, setShowArchives] = useState(false);
   const [previewFacture, setPreviewFacture] = useState<Facture | null>(null);
-  const { perms, can, isEmployeOnly, isEmploye } = useAuth();
+  const { perms, can, isEmployeOnly, isEmploye, isAdmin } = useAuth();
   const { societeConfig, currentSociete, isSuperAdmin, societes } = useTenant();
 
   const effectiveSocieteId = currentSociete?.id ?? null;
@@ -515,7 +515,7 @@ const Index = () => {
                   ? (id) => store.removeDevis(annee, mois, id)
                   : undefined}
                 onConvertirDevis={factWrite
-                  ? (id, num) => { store.convertirDevisEnFacture(annee, mois, id, num); }
+                  ? (id, num) => store.convertirDevisEnFacture(annee, mois, id, num)
                   : undefined}
                 onUpdateDevis={factWrite
                   ? (id, patch) => store.updateDevis(annee, mois, id, patch)
@@ -546,7 +546,7 @@ const Index = () => {
                 onValiderInventaire={stockWrite ? store.validerInventaire : undefined}
                 onAddEntreeAchat={stockWrite ? store.addEntreeStockAchat : undefined}
                 onAddMouvement={stockWrite ? async (a, m, mv) => (await store.addMouvementStock(a, m, mv)) === "ok" : undefined}
-                onRemoveMouvement={stockValidate ? store.removeMouvementStock : undefined}
+                onRemoveMouvement={isAdmin ? store.removeMouvementStock : undefined}
                 isChefCompta={stockValidate}
               />
             </TabsContent>

@@ -76,11 +76,6 @@ export const useFactures = (societeId: string | null) => {
       patch: Parameters<typeof repo.update>[1],
     ) => updateMutation.mutateAsync({ id, patch }),
     removeFacture: (id: number) => removeMutation.mutateAsync(id),
-    validerFacture: (id: number) =>
-      updateMutation.mutateAsync({
-        id,
-        patch: { statutValidation: "valide" as StatutValidation },
-      }),
     rejeterFacture: (id: number, motif: string) =>
       updateMutation.mutateAsync({
         id,
