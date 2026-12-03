@@ -14,6 +14,10 @@
  */
 const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require("electron");
 const path = require("path");
+
+// Le dossier de données ne doit jamais suivre le nom affiché.
+app.setPath("userData", path.join(app.getPath("appData"), "vite_react_shadcn_ts"));
+
 const fs = require("fs");
 const { autoUpdater } = require("electron-updater");
 const log = require("electron-log");

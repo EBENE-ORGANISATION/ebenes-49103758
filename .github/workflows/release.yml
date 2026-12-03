@@ -68,40 +68,42 @@ jobs:
       - name: Build Windows installer
         run: npm run electron:build:win -- --publish never
 
-      # GitHub remplace les espaces des noms d'assets par des points : on publie
-      # le Setup avec des points et on régénère latest.yml en conséquence
-      # (même logique que update.bat).
       - name: Préparer les fichiers de release
         shell: pwsh
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          $src = "dist-electron\EBENE SERVICES Setup $env:VERSION.exe"
-          $dot = "dist-electron\EBENE.SERVICES.Setup.$env:VERSION.exe"
-          if (-not (Test-Path $src)) { Write-Error "Setup introuvable : $src"; exit 1 }
-          Copy-Item $src $dot -Force
-          $bm = "$src.blockmap"
-          if (Test-Path $bm) { Copy-Item $bm "$dot.blockmap" -Force }
-
-          $raw = Get-Content 'dist-electron\latest.yml' -Raw
-          $sha = if ($raw -match '(?m)^sha512:\s*(\S+)') { $Matches[1] } else { Write-Error 'sha512 absent'; exit 1 }
-          $sz  = if ($raw -match '(?m)size:\s*(\d+)') { $Matches[1] } else { Write-Error 'size absent'; exit 1 }
-          $fn  = "EBENE.SERVICES.Setup.$env:VERSION.exe"
-          $dt  = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-          $nl  = [char]10
-          $out = "version: $env:VERSION$nl" + "files:$nl" + "  - url: $fn$nl" + "    sha512: $sha$nl" + "    size: $sz$nl" + "path: $fn$nl" + "sha512: $sha$nl" + "releaseDate: '$dt'$nl"
-          [IO.File]::WriteAllText("$PWD\dist-electron\latest.yml", $out)
-          Get-Content 'dist-electron\latest.yml'
+          $name = 'Ebene-Suite-Setup-' + $env:VERSION + '.exe'
+          $exe = 'dist-electron\' + $name
+          $manifest = 'dist-electron\latest.yml'
+          foreach ($file in @($exe, ($exe + '.blockmap'), $manifest)) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { Write-Host ('Fichier introuvable : ' + $file); exit 1 }
+          }
+          $raw = Get-Content -LiteralPath $manifest -Raw
+          if ($raw -cnotmatch ('(?m)^version: ' + [regex]::Escape($env:VERSION) + '[ \t]*\r?$')) {
+            Write-Host ('Version attendue dans latest.yml : ' + $env:VERSION); exit 1
+          }
+          $expected = [regex]::Escape($name) + '[ \t]*\r?$'
+          if ($raw -cnotmatch ('(?m)^files:[ \t]*\r?\n[ \t]+- url: ' + $expected)) {
+            Write-Host ('files[0].url attendu dans latest.yml : ' + $name); exit 1
+          }
+          if ($raw -cnotmatch ('(?m)^path: ' + $expected)) {
+            Write-Host ('path attendu dans latest.yml : ' + $name); exit 1
+          }
+          $hex = (Get-FileHash -LiteralPath $exe -Algorithm SHA512).Hash
+          $bytes = [byte[]]([regex]::Matches($hex, '..') | ForEach-Object { [Convert]::ToByte($_.Value, 16) })
+          $sha = [Convert]::ToBase64String($bytes)
+          if ($raw -cnotmatch ('(?m)^sha512: ' + [regex]::Escape($sha) + '[ \t]*\r?$')) {
+            Write-Host ('sha512 dans latest.yml ne correspond pas a ' + $name); exit 1
+          }
 
       - name: Envoyer dans la release
         shell: pwsh
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          $files = @("dist-electron\EBENE.SERVICES.Setup.$env:VERSION.exe", "dist-electron\latest.yml")
-          $bm = "dist-electron\EBENE.SERVICES.Setup.$env:VERSION.exe.blockmap"
-          if (Test-Path $bm) { $files += $bm }
-          gh release upload $env:TAG @files --repo $env:GITHUB_REPOSITORY --clobber
+          $exe = "dist-electron\Ebene-Suite-Setup-$env:VERSION.exe"
+          gh release upload $env:TAG $exe "$exe.blockmap" "dist-electron\latest.yml" --repo $env:GITHUB_REPOSITORY --clobber
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
   # ── 3. APK Android signé ──────────────────────────────────────────────────

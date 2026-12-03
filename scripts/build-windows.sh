@@ -12,7 +12,7 @@
 #   - npm install (toutes les deps, incluant electron-builder)
 #   - public/icons/icon.ico présent
 #
-# Sortie : dist-electron/EBENE SERVICES Setup <version>.exe
+# Sortie : dist-electron/Ebene-Suite-Setup-<version>.exe
 # ─────────────────────────────────────────────────────────────────────────
 
 set -euo pipefail

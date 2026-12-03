@@ -17,7 +17,7 @@ npm run electron:build:win
 
 - Compile le bundle Vite dans `dist/`
 - Empaquette l'app + Electron via `electron-builder`
-- Sortie : `dist-electron/EBENE SERVICES Setup <version>.exe`
+- Sortie : `dist-electron/Ebene-Suite-Setup-<version>.exe`
 
 Variantes :
 

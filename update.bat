@@ -167,26 +167,7 @@ if %BUILD_ERR% neq 0 (
     pause
     exit /b 1
 )
-echo OK - Setup Windows genere : EBENE SERVICES Setup %VERSION%.exe
-echo.
-
-:: Regenerer latest.yml avec les noms de fichiers en points (GitHub remplace les espaces par des points)
-:: Electron-builder genere le yml avec des espaces ; on extrait sha512+size par regex et on recree un YAML propre.
-echo Regeneration de latest.yml...
-powershell -Command ^
-  "$raw = Get-Content 'dist-electron\latest.yml' -Raw;" ^
-  "$sha = if ($raw -match '(?m)^sha512:\s*(\S+)') { $Matches[1] } else { '' };" ^
-  "$sz  = if ($raw -match '(?m)size:\s*(\d+)')    { $Matches[1] } else { '0' };" ^
-  "$fn  = 'EBENE.SERVICES.Setup.%VERSION%.exe';" ^
-  "$dt  = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ');" ^
-  "$out = 'version: %VERSION%' + [char]10 + 'files:' + [char]10 + '  - url: ' + $fn + [char]10 + '    sha512: ' + $sha + [char]10 + '    size: ' + $sz + [char]10 + 'path: ' + $fn + [char]10 + 'sha512: ' + $sha + [char]10 + 'releaseDate: ' + [char]39 + $dt + [char]39 + [char]10;" ^
-  "Set-Content 'dist-electron\latest.yml' $out -NoNewline -Encoding utf8"
-if %errorlevel% neq 0 (
-    echo ERREUR lors de la regeneration de latest.yml.
-    pause
-    exit /b 1
-)
-echo OK - latest.yml regenere
+echo OK - Setup Windows genere : Ebene-Suite-Setup-%VERSION%.exe
 echo.
 
 :: ============================================================
@@ -227,100 +208,6 @@ echo.
 :: La release (Setup Windows + latest.yml + APK) est desormais construite et
 :: publiee par GitHub Actions (.github/workflows/release.yml) des la reception
 :: du tag. Plus d'upload local : il entrerait en conflit avec la CI.
-goto :release_done
-
-:: ─────────────────────────────────────────────────────────────
-:: Preparer les fichiers a uploader
-::   - .exe renomme avec des POINTS (URL stable, correspond a latest.yml)
-::   - latest.yml OBLIGATOIRE pour que le client se mette a jour
-:: ─────────────────────────────────────────────────────────────
-set EXE_SRC=dist-electron\EBENE SERVICES Setup %VERSION%.exe
-set EXE_DOT=dist-electron\EBENE.SERVICES.Setup.%VERSION%.exe
-set BM_SRC=dist-electron\EBENE SERVICES Setup %VERSION%.exe.blockmap
-set BM_DOT=dist-electron\EBENE.SERVICES.Setup.%VERSION%.exe.blockmap
-
-if not exist "%EXE_SRC%" (
-    echo ERREUR : fichier Setup introuvable : %EXE_SRC%
-    pause
-    exit /b 1
-)
-if exist "%EXE_DOT%" del /f /q "%EXE_DOT%"
-copy "%EXE_SRC%" "%EXE_DOT%" >nul
-
-if exist "%BM_SRC%" (
-    if exist "%BM_DOT%" del /f /q "%BM_DOT%"
-    copy "%BM_SRC%" "%BM_DOT%" >nul
-)
-
-:: Timeout plus long pour gh (secondes)
-set GH_TIMEOUT=120
-
-:: ─────────────────────────────────────────────────────────────
-:: Construire la liste des fichiers a uploader
-:: latest.yml + exe sont OBLIGATOIRES, blockmap OPTIONNEL
-:: ─────────────────────────────────────────────────────────────
-set UPLOAD_FILES="%EXE_DOT%" "dist-electron\latest.yml"
-if exist "%BM_DOT%" set UPLOAD_FILES="%EXE_DOT%" "%BM_DOT%" "dist-electron\latest.yml"
-
-echo Fichiers a uploader :
-echo   - %EXE_DOT%
-if exist "%BM_DOT%" echo   - %BM_DOT%
-echo   - dist-electron\latest.yml
-echo.
-
-:: ─────────────────────────────────────────────────────────────
-:: Upload avec retry automatique (3 tentatives, 20s d'attente)
-:: ─────────────────────────────────────────────────────────────
-set TENTATIVE=0
-
-:retry_release
-set /a TENTATIVE+=1
-echo Tentative !TENTATIVE!/3 - Creation de la release GitHub...
-
-gh release create v%VERSION% %UPLOAD_FILES% ^
-    --repo EBENE-ORGANISATION/ebenes-49103758 ^
-    --title "v%VERSION%" ^
-    --notes "Release v%VERSION% - Mise a jour automatique" ^
-    --latest
-
-if %errorlevel% equ 0 goto :release_creee
-
-:: Release deja existante : remplacer les assets
-echo Release existante detectee - remplacement des fichiers...
-gh release upload v%VERSION% %UPLOAD_FILES% ^
-    --repo EBENE-ORGANISATION/ebenes-49103758 ^
-    --clobber
-
-if %errorlevel% equ 0 (
-    echo OK - Fichiers mis a jour dans la release v%VERSION%
-    goto :release_done
-)
-
-:: Echec reseau - nouvelle tentative si possible
-if !TENTATIVE! lss 3 (
-    echo.
-    echo [RESEAU] Echec tentative !TENTATIVE!/3. Attente 20 secondes...
-    timeout /t 20 /nobreak >nul
-    goto :retry_release
-)
-
-:: 3 tentatives epuisees
-echo.
-echo ERREUR : 3 tentatives d'upload echouees ^(timeout reseau^).
-echo.
-echo Solutions :
-echo   1. Verifiez votre connexion internet et relancez update.bat
-echo   2. Uploadez manuellement sur : https://github.com/EBENE-ORGANISATION/ebenes-49103758/releases/tag/v%VERSION%
-echo      Fichiers a uploader : %EXE_DOT% + dist-electron\latest.yml
-echo   3. Verifiez : gh auth status
-echo.
-pause
-exit /b 1
-
-:release_creee
-echo OK - Release GitHub v%VERSION% creee
-
-:release_done
 echo.
 echo ============================================================
 echo           VERSION v%VERSION% ENVOYEE A GITHUB !
@@ -351,7 +238,7 @@ echo ============================================================
 echo          MISE A JOUR LOCALE TERMINEE AVEC SUCCES !
 echo ============================================================
 echo.
-echo  Setup   : EBENE SERVICES Setup %VERSION%.exe
+echo  Setup   : Ebene-Suite-Setup-%VERSION%.exe
 echo.
 echo  Note : Les utilisateurs Windows ne recevront PAS de
 echo  notification automatique pour cette mise a jour.
