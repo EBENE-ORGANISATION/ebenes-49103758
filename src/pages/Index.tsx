@@ -579,6 +579,7 @@ const Index = () => {
             {showGrh && (
             <TabsContent value="grh">
               <GRH
+                key={currentSociete?.id}
                 employes={employesActivite}
                 data={data}
                 annee={annee}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Absence,
@@ -137,7 +137,6 @@ export const GRH = ({
   const [primeLib, setPrimeLib] = useState("");
   const [primeMnt, setPrimeMnt] = useState("");
   const { currentSociete, societeConfig } = useTenant();
-  useEffect(() => { setContrat(null); }, [currentSociete?.id]);
   const historiqueTaux = useTauxHistoriqueCourant();
   const tauxMois = useMemo(() => tauxPourMois(historiqueTaux, annee, mois), [historiqueTaux, annee, mois]);
   // Absences et sanctions des seuls employés affichés (activité sélectionnée)
