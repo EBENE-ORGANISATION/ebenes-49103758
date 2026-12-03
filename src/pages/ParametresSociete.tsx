@@ -8,6 +8,8 @@ import { useLienAccueil, useTenant } from "@/hooks/useTenant";
 import { ActivitesManager } from "@/components/ebene/ActivitesManager";
 import { IdentificationSociete } from "@/components/ebene/IdentificationSociete";
 import { MonCabinetClient } from "@/components/ebene/MonCabinetClient";
+import { ModeleContratEditor } from "@/components/ebene/parametres/ModeleContratEditor";
+import { lireModele, modeleParDefaut, type ArticleContrat } from "@/lib/modeleContrat";
 import { applyTheme } from "@/lib/theme";
 import { THEMES, avecConfort, avecTheme, lireConfort, lireTheme, type ThemeApparence } from "@/lib/apparence";
 import { Button } from "@/components/ui/button";
@@ -70,6 +72,25 @@ const ColorField = ({ label, value, onChange, disabled }: { label: string; value
   </div>
 );
 
+const BROUILLON_INITIAL = {
+  societe_id: null as string | null,
+  logo_url: "" as string | null,
+  couleur_primaire: "#1F3864",
+  couleur_secondaire: "#2E75B6",
+  couleur_accent: "#C55A11",
+  theme_custom: {} as unknown,
+  adresse: "",
+  telephone: "",
+  email: "",
+  site_web: "",
+  nif: "",
+  rccm: "",
+  mention_facture: "",
+  mention_contrat: "",
+  format_facture: DEFAULT_FORMAT_FACTURE,
+  format_devis: DEFAULT_FORMAT_DEVIS,
+};
+
 const ParametresSociete = () => {
   const { t } = useTranslation();
   const { isAdmin, isSuperAdmin } = useAuth();
@@ -78,23 +99,13 @@ const ParametresSociete = () => {
   const accueil = useLienAccueil();
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [draft, setDraft] = useState({
-    logo_url: "" as string | null,
-    couleur_primaire: "#1F3864",
-    couleur_secondaire: "#2E75B6",
-    couleur_accent: "#C55A11",
-    theme_custom: {} as unknown,
-    adresse: "",
-    telephone: "",
-    email: "",
-    site_web: "",
-    nif: "",
-    rccm: "",
-    mention_facture: "",
-    mention_contrat: "",
-    format_facture: DEFAULT_FORMAT_FACTURE,
-    format_devis: DEFAULT_FORMAT_DEVIS,
-  });
+  const [draft, setDraft] = useState(BROUILLON_INITIAL);
+  const [modeleModifie, setModeleModifie] = useState<{ societeId: string; articles: ArticleContrat[] | null }>();
+  const societeId = currentSociete?.id;
+  const draftPret = !!societeId && societeConfig?.societe_id === societeId && draft.societe_id === societeId;
+  const modeleParDefautCourant = modeleParDefaut(t);
+  const edition = modeleModifie?.societeId === societeId ? modeleModifie : undefined;
+  const articles = (edition ? edition.articles : lireModele(societeConfig?.modele_contrat)) ?? modeleParDefautCourant;
   const [resetting, setResetting] = useState<null | "facture" | "devis">(null);
   // Représentant légal : stocké sur la fiche société (table societes), repris sur les contrats.
   const [representant, setRepresentant] = useState({ nom: "", fonction: "" });
@@ -107,8 +118,16 @@ const ParametresSociete = () => {
   }, [currentSociete]);
 
   useEffect(() => {
-    if (!societeConfig) return;
+    setModeleModifie(undefined);
+  }, [societeId]);
+
+  useEffect(() => {
+    if (!societeConfig || societeConfig.societe_id !== societeId) {
+      setDraft(BROUILLON_INITIAL);
+      return;
+    }
     setDraft({
+      societe_id: societeConfig.societe_id,
       logo_url: societeConfig.logo_url ?? null,
       couleur_primaire: societeConfig.couleur_primaire ?? "#1F3864",
       couleur_secondaire: societeConfig.couleur_secondaire ?? "#2E75B6",
@@ -125,7 +144,7 @@ const ParametresSociete = () => {
       format_facture: societeConfig.format_facture ?? DEFAULT_FORMAT_FACTURE,
       format_devis: societeConfig.format_devis ?? DEFAULT_FORMAT_DEVIS,
     });
-  }, [societeConfig]);
+  }, [societeConfig, societeId]);
 
   // Aperçu en direct des couleurs
   useEffect(() => {
@@ -147,7 +166,7 @@ const ParametresSociete = () => {
         .upload(path, file, { upsert: true, contentType: file.type });
       if (upErr) throw upErr;
       const { data: pub } = supabase.storage.from("logos-societes").getPublicUrl(path);
-      setDraft((d) => ({ ...d, logo_url: pub.publicUrl }));
+      setDraft((d) => d.societe_id === currentSociete.id ? { ...d, logo_url: pub.publicUrl } : d);
       toast.success(t("params.logo_uploaded"));
     } catch (e) {
       toast.error(t("params.upload_failed", { msg: (e as Error).message }));
@@ -157,7 +176,15 @@ const ParametresSociete = () => {
   };
 
   const save = async () => {
-    if (!currentSociete) return;
+    if (!currentSociete || !draftPret || busy) return;
+    const modele = edition?.articles ? lireModele(edition.articles.filter(
+      ({ titre, texte }) => titre.trim() || texte.trim(),
+    )) : null;
+    if (edition?.articles && !modele) {
+      toast.error(t("modele_contrat.invalide"));
+      return;
+    }
+    const modeleAEnregistrer = JSON.stringify(modele) === JSON.stringify(modeleParDefautCourant) ? null : modele;
     setBusy(true);
     try {
       const { error } = await supabase
@@ -179,6 +206,7 @@ const ParametresSociete = () => {
           rccm: draft.rccm,
           mention_facture: draft.mention_facture,
           mention_contrat: draft.mention_contrat,
+          ...(edition && { modele_contrat: modeleAEnregistrer }),
           format_facture: draft.format_facture || DEFAULT_FORMAT_FACTURE,
           format_devis: draft.format_devis || DEFAULT_FORMAT_DEVIS,
         })
@@ -193,6 +221,7 @@ const ParametresSociete = () => {
         .eq("id", currentSociete.id);
       if (errSociete) throw errSociete;
       await refresh();
+      setModeleModifie((courant) => courant === edition ? undefined : courant);
       toast.success(t("params.save_done"));
     } catch (e) {
       toast.error(t("params.save_failed", { msg: (e as Error).message }));
@@ -467,6 +496,15 @@ const ParametresSociete = () => {
               </div>
             </Card>
 
+            {draftPret && (
+              <ModeleContratEditor
+                key={`modele-${currentSociete.id}`}
+                articles={articles}
+                disabled={busy}
+                onChange={(articles) => setModeleModifie({ societeId: currentSociete.id, articles })}
+              />
+            )}
+
             <ActivitesManager societeId={currentSociete.id} />
             <IdentificationSociete societeId={currentSociete.id} />
             {(isAdmin || isSuperAdmin) && <MonCabinetClient key={currentSociete.id} societeId={currentSociete.id} />}
@@ -566,7 +604,7 @@ const ParametresSociete = () => {
             </Card>
 
             <div className="sticky bottom-4 z-10 flex justify-end">
-              <Button onClick={save} disabled={busy} size="lg" className="shadow-lg">
+              <Button onClick={save} disabled={busy || !draftPret} size="lg" className="shadow-lg">
                 {busy ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
                 {t("params.save")}
               </Button>

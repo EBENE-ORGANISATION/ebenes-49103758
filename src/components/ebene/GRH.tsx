@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Absence,
@@ -130,13 +130,14 @@ export const GRH = ({
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Employe | null>(null);
   const [bulletin, setBulletin] = useState<Employe | null>(null);
-  const [contrat, setContrat] = useState<Employe | null>(null);
+  const [contrat, setContrat] = useState<{ employe: Employe; societeId: string } | null>(null);
   const [fiche, setFiche] = useState<Employe | null>(null);
   const [hsOpen, setHsOpen] = useState<number | null>(null);
   const [primeOpen, setPrimeOpen] = useState<number | null>(null);
   const [primeLib, setPrimeLib] = useState("");
   const [primeMnt, setPrimeMnt] = useState("");
   const { currentSociete, societeConfig } = useTenant();
+  useEffect(() => { setContrat(null); }, [currentSociete?.id]);
   const historiqueTaux = useTauxHistoriqueCourant();
   const tauxMois = useMemo(() => tauxPourMois(historiqueTaux, annee, mois), [historiqueTaux, annee, mois]);
   // Absences et sanctions des seuls employés affichés (activité sélectionnée)
@@ -411,7 +412,7 @@ export const GRH = ({
                         >
                           PDF
                         </Button>
-                        <Button size="sm" variant="outline" className="gap-1 h-8 text-xs" onClick={() => setContrat(e)}>
+                        <Button size="sm" variant="outline" className="gap-1 h-8 text-xs" onClick={() => currentSociete && setContrat({ employe: e, societeId: currentSociete.id })}>
                           <FileText className="size-3" /> Contrat
                         </Button>
                         {onSetHeuresSup && (
@@ -725,7 +726,9 @@ export const GRH = ({
       {bulletin && (
         <BulletinPaie employe={bulletin} data={data} annee={annee} mois={mois} onClose={() => setBulletin(null)} />
       )}
-      {contrat && <ContratGenerator employe={contrat} onClose={() => setContrat(null)} />}
+      {contrat && contrat.societeId === currentSociete?.id && (
+        <ContratGenerator {...contrat} onClose={() => setContrat(null)} />
+      )}
       {fiche && currentSociete?.id && (
         <FichePersonnel employe={fiche} societeId={currentSociete.id} absences={absencesVisibles} onClose={() => setFiche(null)} />
       )}

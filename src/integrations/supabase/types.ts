@@ -1917,6 +1917,7 @@ export type Database = {
           format_facture: string
           logo_url: string | null
           mention_contrat: string | null
+          modele_contrat: Json | null
           mention_facture: string | null
           module_fiscalite: boolean
           module_grh: boolean
@@ -1945,6 +1946,7 @@ export type Database = {
           format_facture?: string
           logo_url?: string | null
           mention_contrat?: string | null
+          modele_contrat?: Json | null
           mention_facture?: string | null
           module_fiscalite?: boolean
           module_grh?: boolean
@@ -1973,6 +1975,7 @@ export type Database = {
           format_facture?: string
           logo_url?: string | null
           mention_contrat?: string | null
+          modele_contrat?: Json | null
           mention_facture?: string | null
           module_fiscalite?: boolean
           module_grh?: boolean
@@ -2636,6 +2639,7 @@ export type Database = {
       is_chef_grh: { Args: { _user_id: string }; Returns: boolean }
       is_employe: { Args: { _user_id: string }; Returns: boolean }
       is_modele_societe: { Args: { _societe_id: string }; Returns: boolean }
+      modele_contrat_valide: { Args: { m: Json }; Returns: boolean }
     }
     Enums: {
       mission_cabinet: "tenue_complete" | "compta_fiscalite" | "paie_social" | "declarations" | "lecture"

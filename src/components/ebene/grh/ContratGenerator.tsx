@@ -10,18 +10,29 @@ import { useEmployeur } from "@/hooks/useEmployeur";
 import { exportElementToPDF, exportElementToWord } from "@/lib/exportDocs";
 import { Bande, ChiffresCles, Marque, Pied, Signature, couleurDocument, page, lbl, SERIF, SANS } from "@/components/impression/styleDocument";
 import { useSocieteDocument } from "@/components/impression/useSocieteDocument";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
+import { useTenant } from "@/hooks/useTenant";
+import { decouperTexte, lireModele, modeleParDefaut, phraseDuree } from "@/lib/modeleContrat";
 
 /** Titre d'article : couleur de la société, gras, juste au-dessus de son texte. */
 const titreArticle = (couleur: string): CSSProperties => ({ fontSize: "14px", fontWeight: 700, color: couleur, margin: "12px 0 2px" });
 
+const avecSautsDeLigne = (texte: string) => texte.split(/\r\n?|\n/).map((ligne, index) => (
+  <Fragment key={index}>{index > 0 && <br />}{ligne}</Fragment>
+));
+
 interface Props {
   employe: Employe;
+  societeId: string;
   onClose: () => void;
 }
 
-export const ContratGenerator = ({ employe, onClose }: Props) => {
+export const ContratGenerator = ({ employe, societeId, onClose }: Props) => {
   const { t } = useTranslation();
+  const { societeConfig } = useTenant();
+  const config = societeConfig?.societe_id === societeId ? societeConfig : null;
+  const exportBloque = societeConfig !== null && !config;
+  const articles = lireModele(config?.modele_contrat) ?? modeleParDefaut(t);
   const employeur = useEmployeur();
   const societe = useSocieteDocument();
   const couleur = couleurDocument(societe.couleur);
@@ -41,10 +52,33 @@ export const ContratGenerator = ({ employe, onClose }: Props) => {
   };
 
   const ct = employe.typeContrat || "cdi";
-  const qualifText = employe.qualification ? ` (${employe.qualification})` : "";
-  const sursalaireText = (employe.sursalaire || 0) > 0
-    ? t("grh_contrat.art3_sursalaire", { val: formatMontant(employe.sursalaire!) })
-    : "";
+  const date = employe.dateEmbauche ? dateFr(employe.dateEmbauche) : "...";
+  const fin = employe.dateFinContrat ? dateFr(employe.dateFinContrat) : "";
+  const valeurs = {
+    employe: employe.nom,
+    poste: employe.poste,
+    qualification: employe.qualification ? ` (${employe.qualification})` : "",
+    categorie: employe.categorie || "E1",
+    echelon: String(employe.echelon || 1),
+    date_embauche: date,
+    date_fin: fin,
+    duree: phraseDuree(t, ct, date, fin),
+    salaire: formatMontant(employe.salaire),
+    sursalaire: (employe.sursalaire || 0) > 0
+      ? t("grh_contrat.art3_sursalaire", { val: formatMontant(employe.sursalaire!) })
+      : "",
+    num_cnss: employe.numCnss || t("grh_contrat.cnss_to_assign"),
+    cnss_salarie: pctTaux(taux.cnssSal),
+    cnss_employeur: pctTaux(taux.cnssEmp),
+    amu_salarie: pctTaux(taux.amuSal),
+    amu_employeur: pctTaux(taux.amuEmp),
+  };
+  const indemnites = [
+    { montant: employe.indemniteTransport, cle: "grh_contrat.art3_transport" },
+    { montant: employe.indemniteLogement, cle: "grh_contrat.art3_logement" },
+    { montant: employe.indemniteFonction, cle: "grh_contrat.art3_fonction" },
+  ].flatMap(({ montant, cle }) => montant && montant > 0 ? [t(cle, { val: formatMontant(montant) })] : []);
+  indemnites.push(t("grh_contrat.art3_anc"));
   const filename = `Contrat_${employe.nom.replace(/\s+/g, "_")}`;
   const exportPDF = async () => {
     const el = document.getElementById("print-area");
@@ -61,13 +95,13 @@ export const ContratGenerator = ({ employe, onClose }: Props) => {
         <div className="flex items-center justify-between mb-4 no-print">
           <h2 className="text-xl font-bold">{t("grh_contrat.title")}</h2>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => printElementById("print-area", `Contrat ${employe.nom}`)} className="gap-1.5">
+            <Button size="sm" variant="outline" disabled={exportBloque} onClick={() => printElementById("print-area", `Contrat ${employe.nom}`)} className="gap-1.5">
               <Printer className="size-4" /> {t("grh_contrat.print")}
             </Button>
-            <Button size="sm" variant="outline" onClick={exportPDF} className="gap-1.5">
+            <Button size="sm" variant="outline" disabled={exportBloque} onClick={exportPDF} className="gap-1.5">
               <FileDown className="size-4" /> PDF
             </Button>
-            <Button size="sm" variant="outline" onClick={exportWord} className="gap-1.5">
+            <Button size="sm" variant="outline" disabled={exportBloque} onClick={exportWord} className="gap-1.5">
               <FileText className="size-4" /> Word
             </Button>
             <Button size="sm" variant="ghost" onClick={onClose}><X className="size-4" /></Button>
@@ -139,71 +173,25 @@ export const ContratGenerator = ({ employe, onClose }: Props) => {
           <p style={{ margin: 0 }}>{t("grh_contrat.agreed")}</p>
           </div>
 
-          <p style={art}>{t("grh_contrat.art1")}</p>
-          <p>
-            <Trans
-              i18nKey="grh_contrat.art1_body"
-              values={{
-                poste: employe.poste,
-                qualif: qualifText,
-                cat: employe.categorie || "E1",
-                ech: employe.echelon || 1,
-              }}
-              components={[<span key="0" />, <strong key="1" />, <span key="2" />, <strong key="3" />]}
-            />
-          </p>
-
-          <p style={art}>{t("grh_contrat.art2")}</p>
-          <p>
-            {ct === "cdd" && employe.dateFinContrat ? (
-              <Trans i18nKey="grh_contrat.art2_body_cdd" values={{ date: employe.dateEmbauche ? dateFr(employe.dateEmbauche) : "...", fin: dateFr(employe.dateFinContrat) }} components={[<span key="0" />, <strong key="1" />]} />
-            ) : ct === "essai" ? (
-              <Trans i18nKey="grh_contrat.art2_body_essai" values={{ date: employe.dateEmbauche ? dateFr(employe.dateEmbauche) : "..." }} components={[<span key="0" />, <strong key="1" />]} />
-            ) : (
-              <Trans i18nKey="grh_contrat.art2_body_cdi" values={{ date: employe.dateEmbauche ? dateFr(employe.dateEmbauche) : "..." }} components={[<span key="0" />, <strong key="1" />]} />
-            )}
-          </p>
-
-          <p style={art}>{t("grh_contrat.art3")}</p>
-          <p>
-            <Trans
-              i18nKey="grh_contrat.art3_body"
-              values={{ salaire: formatMontant(employe.salaire), sursalaire: sursalaireText }}
-              components={[<span key="0" />, <strong key="1" />]}
-            />
-          </p>
-          <ul style={{ margin: "4px 0 0", paddingLeft: "22px" }}>
-            {(employe.indemniteTransport || 0) > 0 && <li>{t("grh_contrat.art3_transport", { val: formatMontant(employe.indemniteTransport!) })}</li>}
-            {(employe.indemniteLogement || 0) > 0 && <li>{t("grh_contrat.art3_logement", { val: formatMontant(employe.indemniteLogement!) })}</li>}
-            {(employe.indemniteFonction || 0) > 0 && <li>{t("grh_contrat.art3_fonction", { val: formatMontant(employe.indemniteFonction!) })}</li>}
-            <li>{t("grh_contrat.art3_anc")}</li>
-          </ul>
-
-          <p style={art}>{t("grh_contrat.art4")}</p>
-          <p>{t("grh_contrat.art4_body")}</p>
-
-          <p style={art}>{t("grh_contrat.art5")}</p>
-          <p>
-            <Trans i18nKey="grh_contrat.art5_body" components={[<span key="0" />, <strong key="1" />]} />
-          </p>
-
-          <p style={art}>{t("grh_contrat.art6")}</p>
-          <p>
-            <Trans
-              i18nKey="grh_contrat.art6_body"
-              values={{
-                num: employe.numCnss || t("grh_contrat.cnss_to_assign"),
-                cnssSal: pctTaux(taux.cnssSal),
-                cnssEmp: pctTaux(taux.cnssEmp),
-                amuSal: pctTaux(taux.amuSal),
-                amuEmp: pctTaux(taux.amuEmp),
-              }}
-              components={[<span key="0" />, <strong key="1" />]}
-            />
-          </p>
-
-          <p style={art}>{t("grh_contrat.art7")}</p>
-          <p>{t("grh_contrat.art7_body")}</p>
+          {articles.map(({ titre, texte }, index) => (
+            <Fragment key={index}>
+              <p style={art}>{t("modele_contrat.article", { n: index + 1 })} — {titre}</p>
+              {texte.split(/({{indemnites}})/g).filter(Boolean).map((partie, i) => partie === "{{indemnites}}" ? (
+                <ul key={i} style={{ margin: "4px 0 0", paddingLeft: "22px" }}>
+                  {indemnites.map((ligne) => <li key={ligne}><strong>{ligne}</strong></li>)}
+                </ul>
+              ) : (
+                <p key={i}>
+                  {decouperTexte(partie, valeurs).map((segment, j) => (
+                    <Fragment key={j}>
+                      {"variable" in segment ? <strong>{avecSautsDeLigne(segment.valeur)}</strong> : avecSautsDeLigne(segment.texte)}
+                    </Fragment>
+                  ))}
+                </p>
+              ))}
+            </Fragment>
+          ))}
+          {config?.mention_contrat?.trim() && <p>{avecSautsDeLigne(config.mention_contrat)}</p>}
 
           <p style={{ marginTop: "18px" }}>{t("grh_contrat.signed_at", { date: dateStr })}</p>
 
