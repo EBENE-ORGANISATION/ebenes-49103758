@@ -80,14 +80,14 @@ export const Stock = (props: Props) => {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <StatCard label="Articles" value={String(stats.nb)} tone="info" />
-        <StatCard label="Valeur stock (PMP)" value={formatMontant(stats.valeur)} tone="success" />
-        <StatCard label="En alerte (≤ seuil)" value={String(stats.enAlerte)} tone={stats.enAlerte > 0 ? "warning" : "info"} />
+        <StatCard label="Articles" value={String(stats.nb)} />
+        <StatCard label="Valeur stock (PMP)" value={formatMontant(stats.valeur)} />
+        <StatCard label="En alerte (≤ seuil)" value={String(stats.enAlerte)} tone={stats.enAlerte > 0 ? "warning" : undefined} />
       </div>
 
       {(onValiderInventaire || onConstaterStock) && (
         <div className="flex flex-wrap items-center gap-2">
-        {onValiderInventaire && (<Button onClick={() => setShowInventaire(true)} className="gap-1.5 bg-accent text-accent-foreground hover:bg-accent/90">
+        {onValiderInventaire && (<Button onClick={() => setShowInventaire(true)} variant="outline" className="gap-1.5">
           <ClipboardList className="size-4" /> Faire un inventaire
         </Button>)}
         {onConstaterStock && (
@@ -258,7 +258,7 @@ const ArticlesPanel = ({
             <ActiviteSelect value={form.activiteId} onChange={(id) => setForm({ ...form, activiteId: id })} allowNone={false} />
           </div>
           <div className="flex gap-2">
-            <Button onClick={submit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
+            <Button onClick={submit} disabled={enCours}>{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
             <Button variant="outline" onClick={() => { setOpen(false); setEditing(null); }} className="gap-1.5"><X className="size-4" /> Annuler</Button>
           </div>
         </div>
@@ -314,7 +314,7 @@ const ArticlesPanel = ({
                       <Button size="icon" variant="ghost" className="size-8" aria-label={`Modifier ${a.designation}`} onClick={() => startEdit(a)}><Pencil className="size-4" /></Button>
                     )}
                     {isChefCompta && onRemove && (
-                      <Button size="icon" variant="ghost" className="size-8 text-destructive hover:bg-destructive/10" aria-label={`Supprimer ${a.designation}`} onClick={() => { if (confirm(`Supprimer ${a.designation} ?`)) onRemove?.(a.id); }}><Trash2 className="size-4" /></Button>
+                      <Button size="icon" variant="ghost" className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label={`Supprimer ${a.designation}`} onClick={() => { if (confirm(`Supprimer ${a.designation} ?`)) onRemove?.(a.id); }}><Trash2 className="size-4" /></Button>
                     )}
                   </div>
                 </div>
@@ -518,7 +518,7 @@ const MouvementsPanel = ({
             <Lab label="Motif" full><Input value={motif} onChange={(e) => setMotif(e.target.value)} /></Lab>
           </div>
           <div className="flex gap-2">
-            <Button onClick={submit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
+            <Button onClick={submit} disabled={enCours}>{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
             <Button variant="outline" onClick={() => setOpen(false)} className="gap-1.5"><X className="size-4" /> Annuler</Button>
           </div>
         </div>
@@ -548,7 +548,7 @@ const MouvementsPanel = ({
             const isEntry = m.type === "entree";
             const isAdj = m.type === "ajustement";
             return (
-              <div key={m.id} className={`list-item flex items-center justify-between gap-2 border-l-4 ${isEntry ? "border-l-success" : isAdj ? "border-l-info" : "border-l-destructive"}`}>
+              <div key={m.id} className="list-item flex items-center justify-between gap-2">
                 <div className="min-w-0 flex items-center gap-3">
                   {isEntry ? <ArrowDownToLine className="size-4 text-success shrink-0" /> : isAdj ? <Scale className="size-4 text-info shrink-0" aria-hidden="true" /> : <ArrowUpFromLine className="size-4 text-destructive shrink-0" />}
                   <div className="min-w-0">
@@ -565,7 +565,7 @@ const MouvementsPanel = ({
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="size-8 text-destructive hover:bg-destructive/10"
+                    className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     disabled={suppressionEnCours}
                     onClick={async () => {
                       if (suppressionEnCours || !confirm("Supprimer ce mouvement ? (le stock sera ajusté en sens inverse)")) return;
@@ -661,7 +661,7 @@ const FournisseursPanel = ({
             <Lab label="Adresse" full><Input value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} /></Lab>
           </div>
           <div className="flex gap-2">
-            <Button onClick={submitAdd} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90 gap-1.5">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            <Button onClick={submitAdd} disabled={enCours} className="gap-1.5">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {!enCours && <Save className="size-4" />} Enregistrer
             </Button>
             <Button variant="outline" onClick={() => { setOpenAdd(false); setForm(empty); }} className="gap-1.5">
@@ -705,7 +705,7 @@ const FournisseursPanel = ({
                     <Lab label="Adresse" full><Input value={editForm.adresse} onChange={(e) => setEditForm({ ...editForm, adresse: e.target.value })} /></Lab>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={submitEdit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90 gap-1.5">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                    <Button size="sm" onClick={submitEdit} disabled={enCours} className="gap-1.5">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                       {!enCours && <Save className="size-4" />} Sauvegarder
                     </Button>
                     <Button size="sm" variant="outline" onClick={cancelEdit} className="gap-1.5">
@@ -736,7 +736,7 @@ const FournisseursPanel = ({
                     {isChefCompta && onRemove && (
                       <Button
                         size="icon" variant="ghost"
-                        className="size-8 text-destructive hover:bg-destructive/10"
+                        className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                         title="Supprimer"
                         onClick={() => { if (confirm(`Supprimer ${f.nom} ?`)) onRemove?.(f.id); }}
                       >
@@ -781,7 +781,7 @@ const CategoriesPanel = ({ categories, onAdd, onRemove, isChefCompta }: {
             <div key={c.id} className="list-item flex items-center justify-between gap-2">
               <p className="font-medium">{c.nom}</p>
               {isChefCompta && onRemove && (
-                <Button size="icon" variant="ghost" className="size-8 text-destructive hover:bg-destructive/10" onClick={() => { if (confirm(`Supprimer ${c.nom} ?`)) onRemove?.(c.id); }}><Trash2 className="size-4" /></Button>
+                <Button size="icon" variant="ghost" className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={() => { if (confirm(`Supprimer ${c.nom} ?`)) onRemove?.(c.id); }}><Trash2 className="size-4" /></Button>
               )}
             </div>
           ))}
@@ -881,12 +881,12 @@ const InventaireModal = ({
         </div>
 
         <div className="grid grid-cols-3 gap-2 mb-3">
-          <StatCard label="Articles comptés" value={String(stats.compt)} tone="info" />
-          <StatCard label="Ajustements" value={String(stats.aj)} tone="warning" />
+          <StatCard label="Articles comptés" value={String(stats.compt)} />
+          <StatCard label="Ajustements" value={String(stats.aj)} />
           <StatCard
             label="Écart de valorisation"
             value={formatSolde(stats.ecartTotal)}
-            tone={stats.ecartTotal >= 0 ? "success" : "destructive"}
+            tone={stats.ecartTotal < 0 ? "destructive" : undefined}
           />
         </div>
 
@@ -944,7 +944,7 @@ const InventaireModal = ({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={enCours} className="gap-1.5">
             <X className="size-4" /> Annuler
           </Button>
-          <Button onClick={valider} disabled={enCours} className="gap-1.5 bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          <Button onClick={valider} disabled={enCours} className="gap-1.5">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {!enCours && <Save className="size-4" />} Valider l'inventaire
           </Button>
         </div>

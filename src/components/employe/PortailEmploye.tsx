@@ -55,7 +55,7 @@ const buildSocieteInfo = (
 const statutBadge = (s?: StatutValidation) => {
   switch (s) {
     case "valide":
-      return <Badge className="bg-success text-success-foreground">Validé</Badge>;
+      return <Badge className="bg-muted text-muted-foreground">Validé</Badge>;
     case "rejete":
       return <Badge variant="destructive">Rejeté</Badge>;
     case "brouillon":
@@ -635,7 +635,7 @@ export const PortailEmploye = () => {
                         {b.statut === "paye" ? (
                           <Badge className="bg-primary/15 text-primary border-primary/30 text-xs">Payé</Badge>
                         ) : b.statut === "valide" ? (
-                          <Badge className="bg-success/15 text-success border-success/30 text-xs">Validé</Badge>
+                          <Badge className="bg-muted text-muted-foreground border-border text-xs">Validé</Badge>
                         ) : (
                           <Badge variant="outline" className="text-xs">Brouillon</Badge>
                         )}

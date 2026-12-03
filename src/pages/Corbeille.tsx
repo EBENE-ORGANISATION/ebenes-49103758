@@ -373,7 +373,7 @@ function EntitySection({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="gap-1.5 text-success border-success/40 hover:bg-success/10"
+                    className="gap-1.5"
                     disabled={isRestoring || isPurging}
                     onClick={() => onRestore(item.table, item.id)}
                   >

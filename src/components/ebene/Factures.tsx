@@ -57,7 +57,7 @@ interface Props {
 const STATUT_VALIDATION_BADGES: Record<StatutValidation, { cls: string; label: string }> = {
   brouillon: { cls: "bg-muted text-muted-foreground", label: "Brouillon" },
   en_validation: { cls: "bg-warning/15 text-warning", label: "En validation" },
-  valide: { cls: "bg-success/15 text-success", label: "Validé" },
+  valide: { cls: "bg-muted text-muted-foreground", label: "Validé" },
   rejete: { cls: "bg-destructive/15 text-destructive", label: "Rejeté" },
 };
 
@@ -487,7 +487,7 @@ export const Factures = ({
           })()}
 
           <div className="flex gap-2 pt-1">
-            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">
+            <Button onClick={submit}>
               {editingId != null ? "Enregistrer" : "Créer"}
             </Button>
             <Button variant="outline" onClick={() => { setOpen(false); reset(); }} className="gap-1.5">
@@ -504,14 +504,6 @@ export const Factures = ({
           </p>
         ) : (
           sorted.map((f) => {
-            const borderClass =
-              f.statut === "payee"
-                ? "border-l-4 border-l-success"
-                : f.statut === "annulee"
-                ? "border-l-4 border-l-muted-foreground"
-                : f.statut === "proforma"
-                ? "border-l-4 border-l-warning"
-                : "border-l-4 border-l-info";
             const badge =
               f.statut === "payee"
                 ? { cls: "bg-success/15 text-success", label: "Payée" }
@@ -522,6 +514,7 @@ export const Factures = ({
                 : { cls: "bg-info/15 text-info", label: "En attente" };
             const sv = f.statutValidation;
             const annulee = f.statut === "annulee";
+            const borderClass = sv === "en_validation" && !annulee ? "border-l-4 border-l-warning" : "";
             const dim = sv === "brouillon" || annulee ? "opacity-50" : "";
             // Validée, payée ou annulée : la facture est engagée, on ne la supprime plus
             const engagee = sv === "valide" || f.statut === "payee" || annulee;
@@ -633,7 +626,7 @@ export const Factures = ({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="gap-1 text-info border-info/30 hover:bg-info/10"
+                        className="gap-1"
                         disabled={actionEnCours}
                         onClick={async () => {
                           if (!confirm("Convertir cette proforma en facture définitive, datée d'aujourd'hui ?")) return;
@@ -667,7 +660,7 @@ export const Factures = ({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+                          className="gap-1"
                           disabled={actionEnCours}
                           onClick={async () => {
                             if (confirm(
@@ -689,7 +682,7 @@ Elle restera dans la liste, au statut « annulée ». ` +
                       (onRemove && (<Button
                         size="icon"
                         variant="ghost"
-                        className="size-8 text-destructive hover:bg-destructive/10"
+                        className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                         onClick={() => {
                           if (confirm("Supprimer cette facture ?")) {
                             onRemove?.(f.id);

@@ -200,7 +200,7 @@ export const ActivitesManager = ({ societeId }: { societeId: string }) => {
               {/* Supprimer */}
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button size="icon" variant="ghost" className="size-8 shrink-0 text-destructive hover:text-destructive">
+                  <Button size="icon" variant="ghost" className="size-8 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
                     <Trash2 className="size-4" />
                   </Button>
                 </AlertDialogTrigger>

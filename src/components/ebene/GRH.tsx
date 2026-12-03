@@ -244,7 +244,6 @@ export const GRH = ({
         <StatCard
           label="Effectif actif"
           value={String(employes.filter((e) => !e.statutValidation || e.statutValidation === "valide").length)}
-          tone="info"
           hint={employes.filter((e) => e.statutValidation === "en_validation").length > 0
             ? `${employes.filter((e) => e.statutValidation === "en_validation").length} en attente de validation`
             : undefined}
@@ -252,19 +251,16 @@ export const GRH = ({
         <StatCard
           label="Masse brute"
           value={formatMontant(stats.masseBrute)}
-          tone="purple"
           hint={`Net : ${formatMontant(stats.netTotal)}`}
         />
         <StatCard
           label="Charges patronales"
           value={formatMontant(stats.coutTotal - stats.masseBrute)}
-          tone="warning"
           hint={`Coût total : ${formatMontant(stats.coutTotal)}`}
         />
         <StatCard
           label="Net à payer"
           value={formatMontant(stats.netTotal)}
-          tone="success"
           hint={`Taux de charge : ${stats.masseBrute > 0 ? ((stats.coutTotal / stats.masseBrute - 1) * 100).toFixed(1) : "0"}%`}
         />
       </div>
@@ -378,7 +374,7 @@ export const GRH = ({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="gap-1 h-8 text-xs text-success border-success/30 hover:bg-success/10"
+                            className="gap-1 h-8 text-xs"
                             onClick={() => onValiderEmploye?.(e.id)}
                             disabled={!peutValider(e.creePar)}
                             title={peutValider(e.creePar) ? "Valider cet employé" : MESSAGE_QUATRE_YEUX}
@@ -390,7 +386,7 @@ export const GRH = ({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="gap-1 h-8 text-xs text-warning border-warning/30 hover:bg-warning/10"
+                            className="gap-1 h-8 text-xs"
                             onClick={() => {
                               const motif = window.prompt("Motif du rejet :", "");
                               if (motif && motif.trim()) onRejeterEmploye?.(e.id, motif.trim());
@@ -458,7 +454,7 @@ export const GRH = ({
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="size-8 text-destructive hover:bg-destructive/10"
+                            className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             onClick={() => { if (confirm(`Supprimer ${e.nom} ?`)) onRemoveEmploye?.(e.id); }}
                           >
                             <Trash2 className="size-4" />
@@ -591,7 +587,7 @@ export const GRH = ({
                               </button>
                             )}
                             {onRemovePrime && (
-                              <button className="text-destructive hover:underline" onClick={() => onRemovePrime?.(e.id, p.id)}>×</button>
+                              <button className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:underline" onClick={() => onRemovePrime?.(e.id, p.id)}>×</button>
                             )}
                           </div>
                           {p.statutValidation === "rejete" && p.motifRejet && (

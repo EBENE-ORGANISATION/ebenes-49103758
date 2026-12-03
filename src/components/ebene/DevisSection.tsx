@@ -50,10 +50,10 @@ interface Props {
 
 const STATUT_BADGE_CLS: Record<StatutDevis, string> = {
   brouillon: "bg-muted text-muted-foreground",
-  envoye: "bg-info/15 text-info",
+  envoye: "bg-muted text-muted-foreground",
   accepte: "bg-success/15 text-success",
-  refuse: "bg-destructive/15 text-destructive",
-  converti: "bg-primary/15 text-primary",
+  refuse: "bg-muted text-muted-foreground",
+  converti: "bg-muted text-muted-foreground",
 };
 
 const STATUT_BADGE_KEY: Record<StatutDevis, string> = {
@@ -370,7 +370,7 @@ export const DevisSection = ({
           })()}
 
           <div className="flex gap-2 pt-1">
-            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">
+            <Button onClick={submit}>
               {editingId != null ? t("devis.save") : t("devis.create")}
             </Button>
             <Button variant="outline" onClick={() => { setOpen(false); reset(); }} className="gap-1.5">
@@ -391,7 +391,7 @@ export const DevisSection = ({
             const badgeLabel = t(STATUT_BADGE_KEY[d.statut]);
             const dim = d.statut === "refuse" || d.statut === "converti" ? "opacity-70" : "";
             return (
-              <div key={d.id} className={`list-item border-l-4 border-l-primary ${dim}`}>
+              <div key={d.id} className={`list-item ${dim}`}>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -450,7 +450,7 @@ export const DevisSection = ({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="gap-1 text-success border-success/30 hover:bg-success/10"
+                          className="gap-1"
                           title={t("devis.mark_accepted_tooltip")}
                           onClick={() => onUpdate(d.id, { statut: "accepte" })}
                         >
@@ -459,7 +459,7 @@ export const DevisSection = ({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+                          className="gap-1"
                           title={t("devis.mark_refused_tooltip")}
                           onClick={() => {
                             if (confirm(t("devis.confirm_refuse"))) onUpdate(d.id, { statut: "refuse" });
@@ -485,7 +485,7 @@ export const DevisSection = ({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="gap-1 text-success border-success/30 hover:bg-success/10"
+                        className="gap-1"
                         disabled={conversionEnCours}
                         onClick={async () => {
                           if (conversionEnCours || !confirm(t("devis.confirm_convert"))) return;
@@ -509,7 +509,7 @@ export const DevisSection = ({
                       <Button
                       size="icon"
                       variant="ghost"
-                      className="size-8 text-destructive hover:bg-destructive/10"
+                      className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       onClick={() => {
                         if (confirm(t("devis.confirm_delete"))) onRemove?.(d.id);
                       }}

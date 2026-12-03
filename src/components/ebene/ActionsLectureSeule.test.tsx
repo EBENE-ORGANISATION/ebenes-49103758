@@ -54,8 +54,10 @@ describe("Actions de saisie selon les callbacks autorisés", () => {
       onAddArticle={autorise ? vi.fn() : undefined} onAddMouvement={autorise ? vi.fn() : undefined} onValiderInventaire={autorise ? vi.fn() : undefined} />);
     for (const nom of ["Nouvel article", "Faire un inventaire"]) {
       const bouton = screen.queryByRole("button", { name: nom });
-      if (autorise) expect(bouton).toBeInTheDocument();
-      else expect(bouton).not.toBeInTheDocument();
+      if (autorise) {
+        expect(bouton).toBeInTheDocument();
+        if (nom === "Faire un inventaire") expect(bouton).toHaveClass("border-input");
+      } else expect(bouton).not.toBeInTheDocument();
     }
     expect(screen.getByText("Valeur stock (PMP)")).toBeInTheDocument();
   });
@@ -64,7 +66,7 @@ describe("Actions de saisie selon les callbacks autorisés", () => {
     const proprietes = { data: donnees, annee: 2026, mois: 1, articles: [article], fournisseurs: [], categories: [], isChefCompta: true };
     const vue = render(<Stock {...proprietes} onUpdateArticle={vi.fn()} onRemoveArticle={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Modifier Article consultable" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Supprimer Article consultable" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Supprimer Article consultable" })).toHaveClass("text-muted-foreground");
     vue.rerender(<Stock {...proprietes} />);
     expect(screen.getByText("Article consultable")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Modifier Article consultable" })).not.toBeInTheDocument();

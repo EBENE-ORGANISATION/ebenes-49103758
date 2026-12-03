@@ -341,12 +341,11 @@ export const Immobilisations = ({
         <StatCard
           label="Immobilisations"
           value={String(immobilisations.length)}
-          tone="info"
           icon={<Building2 className="size-5" />}
         />
-        <StatCard label="Valeur d'origine" value={formatMontant(totals.base)} tone="purple" />
-        <StatCard label={`Dotation ${annee}`} value={formatMontant(totals.dotation)} tone="warning" />
-        <StatCard label={`VNC fin ${annee}`} value={formatMontant(totals.vnc)} tone="success" />
+        <StatCard label="Valeur d'origine" value={formatMontant(totals.base)} />
+        <StatCard label={`Dotation ${annee}`} value={formatMontant(totals.dotation)} />
+        <StatCard label={`VNC fin ${annee}`} value={formatMontant(totals.vnc)} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -539,6 +538,7 @@ export const Immobilisations = ({
                         {onRemove && (<Button
                           size="icon"
                           variant="ghost"
+                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                           // Dotations ou cession déjà passées : le bien sort par cession ou mise au rebut
                           disabled={aDesEcrituresAmortissement(i.id)}
                           title={aDesEcrituresAmortissement(i.id)
@@ -551,7 +551,7 @@ export const Immobilisations = ({
                             }
                           }}
                         >
-                          <Trash2 className="size-4 text-destructive" />
+                          <Trash2 className="size-4" />
                         </Button>)}
                       </div>
                     </TableCell>

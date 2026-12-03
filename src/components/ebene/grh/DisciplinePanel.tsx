@@ -257,7 +257,7 @@ export const DisciplinePanel = ({
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="size-8 text-destructive hover:bg-destructive/10"
+                        className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                         onClick={() => {
                           if (confirm(t("grh_discipline.confirm_delete"))) onRemove?.(s.id);
                         }}

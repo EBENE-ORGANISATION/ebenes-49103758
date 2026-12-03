@@ -110,13 +110,13 @@ export const RecapAnnuelModal = ({ open, onOpenChange, annee, donneesMensuelles,
               </Select>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <StatCard label={t("recap.ca_ht")} value={formatMontant(moisData.ca)} tone="info" />
-              <StatCard label={t("recap.recettes")} value={formatMontant(moisData.rec)} tone="success" />
-              <StatCard label={t("recap.depenses")} value={formatMontant(moisData.dep)} tone="destructive" />
+              <StatCard label={t("recap.ca_ht")} value={formatMontant(moisData.ca)} />
+              <StatCard label={t("recap.recettes")} value={formatMontant(moisData.rec)} />
+              <StatCard label={t("recap.depenses")} value={formatMontant(moisData.dep)} />
               <StatCard
                 label={t("recap.solde")}
                 value={formatSolde(moisData.solde)}
-                tone={moisData.solde >= 0 ? "info" : "destructive"}
+                tone={moisData.solde < 0 ? "destructive" : undefined}
               />
             </div>
             <div className="text-sm text-muted-foreground">
@@ -128,13 +128,13 @@ export const RecapAnnuelModal = ({ open, onOpenChange, annee, donneesMensuelles,
 
           <TabsContent value="annuel">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-              <StatCard label={t("recap.ca_ht_year", { annee })} value={formatMontant(totals.ca)} tone="info" />
-              <StatCard label={t("recap.recettes_year", { annee })} value={formatMontant(totals.rec)} tone="success" />
-              <StatCard label={t("recap.depenses_year", { annee })} value={formatMontant(totals.dep)} tone="destructive" />
+              <StatCard label={t("recap.ca_ht_year", { annee })} value={formatMontant(totals.ca)} />
+              <StatCard label={t("recap.recettes_year", { annee })} value={formatMontant(totals.rec)} />
+              <StatCard label={t("recap.depenses_year", { annee })} value={formatMontant(totals.dep)} />
               <StatCard
                 label={t("recap.solde_year", { annee })}
                 value={formatSolde(totals.solde)}
-                tone={totals.solde >= 0 ? "info" : "destructive"}
+                tone={totals.solde < 0 ? "destructive" : undefined}
               />
             </div>
             <div className="overflow-x-auto">

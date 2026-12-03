@@ -115,7 +115,7 @@ export const TauxHistoriqueDialog = ({ open, onOpenChange, historique, onAjouter
               </div>
               <p className="text-xs italic text-muted-foreground">{t("taux.decimal_hint")}</p>
               <div className="flex gap-2">
-                <Button onClick={submit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{t("taux.save")}</Button>
+                <Button onClick={submit} disabled={enCours}>{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{t("taux.save")}</Button>
                 <Button variant="ghost" onClick={() => setShowForm(false)}>{t("taux.cancel")}</Button>
               </div>
             </div>

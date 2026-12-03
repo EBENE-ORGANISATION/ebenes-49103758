@@ -77,7 +77,7 @@ const StatutBadge = ({ statut }: { statut: StatutMois }) => {
   if (statut === "cloture")
     return <Badge variant="secondary" className="gap-1 text-xs"><Lock className="size-3" />Clôturé</Badge>;
   if (statut === "en_cours")
-    return <Badge className="gap-1 text-xs bg-primary"><Clock className="size-3" />En cours</Badge>;
+    return <Badge variant="secondary" className="gap-1 text-xs"><Clock className="size-3" />En cours</Badge>;
   return <Badge variant="outline" className="gap-1 text-xs text-muted-foreground"><AlertCircle className="size-3" />Futur</Badge>;
 };
 
@@ -486,25 +486,26 @@ export const Fiscalite = ({
         {/* ══ DASHBOARD ═══════════════════════════════════════════════════════ */}
         <TabsContent value="dashboard" className="space-y-4 mt-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            <StatCard label="CA (mois)"        value={`${fmt(calc.rec)} FCFA`}         tone="info" />
+            <StatCard label="CA (mois)"        value={`${fmt(calc.rec)} FCFA`} />
             <StatCard label={calc.resultat < 0 ? "Perte" : "Bénéfice"}
                             value={`${calc.resultat < 0 ? "−" : ""}${fmt(Math.abs(calc.resultat))} FCFA`}
-                            tone={calc.resultat < 0 ? "destructive" : "success"} />
+                            tone={calc.resultat < 0 ? "destructive" : undefined} />
             <StatCard label={`TVA (${(taux.tva*100).toFixed(0)}%)`}
                             value={calc.tvaAPayer > 0 ? `${fmt(calc.tvaAPayer)} FCFA` : "Crédit"}
-                            tone={calc.tvaAPayer > 0 ? "destructive" : "success"}
+                            tone={calc.tvaAPayer > 0 ? "warning" : undefined}
+                            alerte="TVA à payer"
                             hint={calc.creditAReporter > 0 ? `Crédit : ${fmt(calc.creditAReporter)} FCFA` : undefined} />
             <StatCard label={`Impôt (${calc.regime})`}
-                            value={`${fmt(calc.impot)} FCFA`}                           tone="warning"
+                            value={`${fmt(calc.impot)} FCFA`}
                             hint={`IMF annuel : ${fmt(calc.imfAnnuel)} FCFA`} />
-            <StatCard label="Patente"           value={`${fmt(calc.pat)} FCFA`}         tone="purple" />
+            <StatCard label="Patente"           value={`${fmt(calc.pat)} FCFA`} />
             <StatCard label="TH du mois"
                             value={calc.thDuMois > 0 ? `${fmt(calc.thDuMois)} FCFA` : "—"}
-                            tone={calc.thDuMois > 0 ? "warning" : "info"}
+                            tone={calc.thDuMois > 0 ? "warning" : undefined}
                             hint={mois === 1 ? "Acompte janv. (15/01)" : mois === 7 ? "Acompte juil. (15/07)" : undefined} />
-            <StatCard label="RSL (mensuel)"     value={`${fmt(calc.rslMensuel)} FCFA`}  tone="info"
+            <StatCard label="RSL (mensuel)"     value={`${fmt(calc.rslMensuel)} FCFA`}
                             hint={`≤ ${nextRslDate}`} />
-            <StatCard label="Charges patronales"  value={`${fmt(calc.totalSocial)} FCFA`} tone="purple" />
+            <StatCard label="Charges patronales"  value={`${fmt(calc.totalSocial)} FCFA`} />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -578,7 +579,7 @@ export const Fiscalite = ({
                   </Badge>
                 )}
                 {tvaCalc.l21 > 0 && (
-                  <Badge className="gap-1 text-xs bg-success/15 text-success border-success/30">
+                  <Badge className="gap-1 text-xs bg-muted text-muted-foreground border-border">
                     Crédit à reporter : {fmt(tvaCalc.l21)} FCFA
                   </Badge>
                 )}
@@ -1137,7 +1138,7 @@ export const Fiscalite = ({
             </div>
 
             {canEditSocial && (
-              <Button size="sm" onClick={sauverParams} className="bg-success text-success-foreground hover:bg-success/90">
+              <Button size="sm" onClick={sauverParams}>
                 Enregistrer les paramètres annuels
               </Button>
             )}

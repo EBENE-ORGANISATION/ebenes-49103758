@@ -79,7 +79,7 @@ interface Props {
 const STATUT_BADGES: Record<StatutValidation, { cls: string; label: string }> = {
   brouillon:     { cls: "bg-muted text-muted-foreground",          label: "Brouillon" },
   en_validation: { cls: "bg-warning/15 text-warning",              label: "En validation" },
-  valide:        { cls: "bg-success/15 text-success",              label: "Validé" },
+  valide:        { cls: "bg-muted text-muted-foreground",              label: "Validé" },
   rejete:        { cls: "bg-destructive/15 text-destructive",      label: "Rejeté" },
 };
 
@@ -427,7 +427,6 @@ export const Comptabilite = ({
               <StatCard
                 label="Recettes (Mois)"
                 value={formatMontant(totals.rec)}
-                tone="success"
                 hint={
                   totals.hasEcritures && totals.recEcritures > 0
                     ? `Dont factures : ${formatMontant(totals.recFact)} · SYSCOHADA : ${formatMontant(totals.recEcritures)}`
@@ -437,7 +436,6 @@ export const Comptabilite = ({
               <StatCard
                 label="Dépenses (Mois)"
                 value={formatMontant(totals.dep)}
-                tone="destructive"
                 hint={
                   totals.hasEcritures && totals.depEcritures > 0
                     ? `SYSCOHADA : ${formatMontant(totals.depEcritures)}${totals.depSalaires > 0 ? ` · Salaires : ${formatMontant(totals.depSalaires)}` : ""}`
@@ -449,7 +447,7 @@ export const Comptabilite = ({
               <StatCard
                 label="Solde (Mois)"
                 value={formatMontantSigne(totals.solde)}
-                tone={totals.solde >= 0 ? "info" : "destructive"}
+                tone={totals.solde < 0 ? "destructive" : undefined}
                 hint={totals.hasEcritures ? "Transactions + écritures SYSCOHADA" : undefined}
               />
             </div>
@@ -617,7 +615,7 @@ export const Comptabilite = ({
                 )}
 
                 <div className="flex gap-2 pt-1">
-                  <Button onClick={submit} disabled={enCours} className="bg-success text-success-foreground hover:bg-success/90">{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
+                  <Button onClick={submit} disabled={enCours}>{enCours && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Enregistrer</Button>
                   <Button variant="outline" onClick={() => { setOpen(false); reset(); }} className="gap-1.5">
                     <X className="size-4" /> Annuler
                   </Button>
@@ -634,10 +632,7 @@ export const Comptabilite = ({
                   return (
                     <div
                       key={t.id}
-                      className={`list-item flex items-center justify-between gap-3 ${
-                        t.source === "facture"    ? "border-l-4 border-l-info"    :
-                        t.source === "fournisseur" ? "border-l-4 border-l-warning" : ""
-                      } ${t.statut === "brouillon" ? "opacity-50" : ""}`}
+                      className={`list-item flex items-center justify-between gap-3 ${t.statut === "brouillon" ? "opacity-50" : ""}`}
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -722,7 +717,7 @@ export const Comptabilite = ({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="size-8 text-warning hover:text-warning hover:bg-warning/10"
+                            className="size-8 text-muted-foreground hover:text-warning hover:bg-warning/10"
                             onClick={() => {
                               const motif = window.prompt("Motif du rejet :", "");
                               if (motif && motif.trim()) onRejeter(t.id, motif.trim());
@@ -736,7 +731,7 @@ export const Comptabilite = ({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             title="Supprimer l'opération (et son écriture)"
                             aria-label={`Supprimer l'opération ${t.desc}`}
                             onClick={() => {

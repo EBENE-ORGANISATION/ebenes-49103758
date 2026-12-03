@@ -349,7 +349,7 @@ export const ImportEmployesExcel = ({ onImport }: Props) => {
             <Button
               onClick={confirmer}
               disabled={importEnCours || !valides.length}
-              className="gap-1.5 bg-success text-success-foreground hover:bg-success/90"
+              className="gap-1.5"
             >
               {importEnCours ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} {t("grh_import.confirm", { n: valides.length })}
             </Button>

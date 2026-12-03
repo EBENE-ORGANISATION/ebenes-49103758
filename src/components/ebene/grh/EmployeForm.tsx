@@ -374,7 +374,7 @@ export const EmployeForm = ({ initial, onSubmit, onCancel }: Props) => {
       </div>
 
       <div className="flex gap-2 pt-3 border-t border-border">
-        <Button onClick={submit} disabled={saving} className="bg-success text-success-foreground hover:bg-success/90 gap-1.5">
+        <Button onClick={submit} disabled={saving} className="gap-1.5">
           {saving
             ? <><Loader2 className="size-4 animate-spin" /> Enregistrement…</>
             : <><Check className="size-4" /> {t("grh_form.save")}</>}

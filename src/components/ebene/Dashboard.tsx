@@ -386,7 +386,6 @@ export const Dashboard = ({
           value={fmt(kpis.ca)}
           tendance={kpis.tendanceCA}
           comparaison={kpis.caPrecedent > 0 ? `vs ${fmt(kpis.caPrecedent)} mois préc.` : undefined}
-          tone="success"
         />
 
         {/* Masse salariale */}
@@ -394,7 +393,6 @@ export const Dashboard = ({
           icon={<Wallet className="size-5" />}
           label={t("dashboard.payroll")}
           value={fmt(kpis.masseSalariale)}
-          tone="primary"
         />
 
         {/* D3 : Factures impayées avec montant total */}
@@ -403,7 +401,7 @@ export const Dashboard = ({
           label={t("dashboard.unpaid_invoices")}
           value={String(kpis.facturesImpayees)}
           comparaison={kpis.montantImpaye > 0 ? `${fmt(kpis.montantImpaye)} en attente` : undefined}
-          tone={kpis.facturesImpayees > 0 ? "warning" : "muted"}
+          pastille={kpis.facturesImpayees > 0 ? "warning" : "muted"}
         />
 
         {/* D2 : Trésorerie avec sparkline 6 mois */}
@@ -413,6 +411,7 @@ export const Dashboard = ({
           value={fmt(kpis.tresorerie)}
           tendance={kpis.tendanceTresorerie}
           tone={kpis.tresorerie >= 0 ? "success" : "destructive"}
+          pastille={kpis.tresorerie < 0 ? "destructive" : "muted"}
           sparkData={sparklineTresorerie}
         />
       </div>
@@ -668,10 +667,10 @@ interface KpiCardProps {
   value: string;
   tendance?: number | null;
   comparaison?: string;
-  tone: Tone;
+  pastille?: Tone;
 }
 
-const KpiCard = ({ icon, label, value, tendance, comparaison, tone }: KpiCardProps) => {
+const KpiCard = ({ icon, label, value, tendance, comparaison, pastille = "muted" }: KpiCardProps) => {
   const hasTendance = tendance !== null && tendance !== undefined;
   const TendanceIcon = !hasTendance ? Minus : tendance! > 0 ? ArrowUpRight : ArrowDownRight;
   const tendanceCls  = !hasTendance ? "text-muted-foreground"
@@ -681,7 +680,7 @@ const KpiCard = ({ icon, label, value, tendance, comparaison, tone }: KpiCardPro
     <Card className="overflow-hidden">
       <CardContent className="p-4">
         <div className="flex items-start justify-between mb-3">
-          <div className={`rounded-lg p-2 ${TONE_BG[tone]}`}>{icon}</div>
+          <div className={`rounded-lg p-2 ${TONE_BG[pastille]}`}>{icon}</div>
           {hasTendance && (
             <div className={`flex items-center gap-0.5 text-xs font-semibold ${tendanceCls}`}>
               <TendanceIcon className="size-3.5" />
@@ -705,11 +704,12 @@ interface KpiCardSparklineProps {
   label: string;
   value: string;
   tendance?: number | null;
+  pastille?: Tone;
   tone: Tone;
   sparkData: { v: number }[];
 }
 
-const KpiCardSparkline = ({ icon, label, value, tendance, tone, sparkData }: KpiCardSparklineProps) => {
+const KpiCardSparkline = ({ icon, label, value, tendance, tone, pastille = "muted", sparkData }: KpiCardSparklineProps) => {
   const hasTendance = tendance !== null && tendance !== undefined;
   const TendanceIcon = !hasTendance ? Minus : tendance! > 0 ? ArrowUpRight : ArrowDownRight;
   const tendanceCls  = !hasTendance ? "text-muted-foreground"
@@ -723,7 +723,7 @@ const KpiCardSparkline = ({ icon, label, value, tendance, tone, sparkData }: Kpi
     <Card className="overflow-hidden">
       <CardContent className="p-4">
         <div className="flex items-start justify-between mb-3">
-          <div className={`rounded-lg p-2 ${TONE_BG[tone]}`}>{icon}</div>
+          <div className={`rounded-lg p-2 ${TONE_BG[pastille]}`}>{icon}</div>
           {hasTendance && (
             <div className={`flex items-center gap-0.5 text-xs font-semibold ${tendanceCls}`}>
               <TendanceIcon className="size-3.5" />

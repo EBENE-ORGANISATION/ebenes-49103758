@@ -211,7 +211,7 @@ export const JournalEcritures = ({
                       )}
                       {onSupprimer && (
                         <Button size="icon" variant="ghost"
-                          className="size-7 text-destructive hover:bg-destructive/10"
+                          className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                           onClick={() => {
                             if (confirm("Supprimer définitivement cette écriture ?")) void executer(e.id, "supprimer", () => onSupprimer(e.id));
                           }} disabled={!!actionEnCours} title="Supprimer">

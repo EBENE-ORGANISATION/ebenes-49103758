@@ -46,7 +46,7 @@ interface Props {
 const statutBadge = (s: BulletinPaieRecord["statut"]) => {
   switch (s) {
     case "valide":
-      return <Badge className="bg-success/20 text-success border-success/30">Validé</Badge>;
+      return <Badge className="bg-muted text-muted-foreground border-border">Validé</Badge>;
     case "paye":
       return <Badge className="bg-primary/15 text-primary border-primary/30">Payé</Badge>;
     default:
@@ -299,7 +299,7 @@ export const BulletinsPaie = ({ employes, annee, mois, isChefGrh, societeInfo }:
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10"
+                            className="h-7 text-xs gap-1"
                             disabled={actioning === b.id}
                             onClick={() => handleValider(b.id, b.employe_nom)}
                           >
@@ -358,7 +358,7 @@ export const BulletinsPaie = ({ employes, annee, mois, isChefGrh, societeInfo }:
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="size-7 text-destructive hover:bg-destructive/10"
+                            className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             title="Supprimer"
                             onClick={() => {
                               if (confirm(`Supprimer le bulletin de ${b.employe_nom} ?`))

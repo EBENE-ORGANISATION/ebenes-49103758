@@ -109,7 +109,7 @@ export const MoisNav = ({ mois, annee, annees, onMois, onAnnee }: Props) => {
         {/* Badge statut + bouton "Aujourd'hui" */}
         <div className="flex items-center gap-2 shrink-0">
           {estMoisCourant ? (
-            <Badge className="bg-success/15 text-success border-success/30 text-xs font-semibold" title="Mois en cours">
+            <Badge className="bg-muted text-muted-foreground border-border text-xs font-semibold" title="Mois en cours">
               ●<span className="hidden sm:inline">&nbsp;Mois en cours</span>
             </Badge>
           ) : estMoisPasse ? (

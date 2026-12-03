@@ -190,7 +190,7 @@ export const AbsencesPanel = ({
             );
           })()}
           <div className="flex gap-2">
-            <Button onClick={submit} className="bg-success text-success-foreground hover:bg-success/90">
+            <Button onClick={submit}>
               {t("grh_absences.save")}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}><X className="size-4" /></Button>
@@ -257,7 +257,7 @@ export const AbsencesPanel = ({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="size-8 text-destructive hover:bg-destructive/10"
+                      className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       onClick={() => onRemove?.(a.id)}
                     >
                       <Trash2 className="size-4" />

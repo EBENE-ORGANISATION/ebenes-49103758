@@ -71,7 +71,7 @@ export const HeuresSupPanel = ({ employe, data, onSave }: Props) => {
         <span className="text-sm">
           <Trans i18nKey="grh_hs.total" values={{ val: formatMontant(total) }} components={[<span key="0" />, <strong key="1" className="amount" />]} />
         </span>
-        <Button size="sm" onClick={() => onSave(hs)} className="bg-success text-success-foreground hover:bg-success/90">
+        <Button size="sm" onClick={() => onSave(hs)}>
           {t("grh_hs.save")}
         </Button>
       </div>

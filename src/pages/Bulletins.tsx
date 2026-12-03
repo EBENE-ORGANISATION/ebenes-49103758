@@ -40,7 +40,7 @@ const statutClass = (s: BulletinPaieRecord["statut"]) =>
   s === "paye"
     ? "bg-primary/15 text-primary border-primary/30"
     : s === "valide"
-      ? "bg-success/20 text-success border-success/30"
+      ? "bg-muted text-muted-foreground border-border"
       : "";
 
 const Bulletins = () => {

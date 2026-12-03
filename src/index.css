@@ -403,16 +403,10 @@
   }
 
   .stat-card {
-    @apply rounded-lg p-4 border-2;
+    @apply rounded-lg p-4 border-2 border-border bg-card;
     /* P3 — Animation entrée */
     animation: fadeInUp 0.2s ease-out both;
   }
-
-  .stat-success     { @apply bg-success/5     border-success/30;     }
-  .stat-destructive { @apply bg-destructive/5 border-destructive/30; }
-  .stat-info        { @apply bg-info/5        border-info/30;        }
-  .stat-purple      { @apply bg-purple/5      border-purple/30;      }
-  .stat-warning     { @apply bg-warning/5     border-warning/30;     }
 
   .badge-soft {
     @apply inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wide;

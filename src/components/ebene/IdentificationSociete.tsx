@@ -49,7 +49,7 @@ function Liste<T extends object>({ titre, lignes, colonnes, vide, onChange }: {
                 : x)))}
             />
           ))}
-          <Button size="icon" variant="ghost" className="size-8 text-destructive" onClick={() => onChange(lignes.filter((_, j) => j !== i))}>
+          <Button size="icon" variant="ghost" className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={() => onChange(lignes.filter((_, j) => j !== i))}>
             <X className="size-4" />
           </Button>
         </div>
