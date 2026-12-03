@@ -56,12 +56,13 @@ interface HeaderProps {
   onDriveBackup?: () => Promise<void> | void;
   store?: EbeneStoreLike;
   alertes?: Alerte[];
+  onAlerte?: (a: Alerte) => void;
 }
 
 export const Header = ({
   onExport, onImport, onShowRecap, onShowArchives,
   lastSaved, driveStatus = "idle", driveLastBackup = null,
-  driveLastError = null, onDriveBackup, store, alertes = [],
+  driveLastError = null, onDriveBackup, store, alertes = [], onAlerte,
 }: HeaderProps) => {
   const { cabinet } = useCabinet();
   const { t } = useTranslation();
@@ -321,7 +322,7 @@ export const Header = ({
             {/* ── ZONE DROITE : Actions ───────────────────────────────────── */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* Alertes */}
-              {showAlertes && <AlertesBell alertes={alertes} />}
+              {showAlertes && <AlertesBell alertes={alertes} onAlerte={onAlerte} />}
 
               {/* Sélecteur société */}
               <div className="hidden sm:block">
@@ -460,7 +461,7 @@ export const Header = ({
 };
 
 // ── Cloche alertes ────────────────────────────────────────────────────────────
-const AlertesBell = ({ alertes }: { alertes: Alerte[] }) => {
+const AlertesBell = ({ alertes, onAlerte }: { alertes: Alerte[]; onAlerte?: (a: Alerte) => void }) => {
   const count = alertes.length;
   return (
     <DropdownMenu>
@@ -494,8 +495,8 @@ const AlertesBell = ({ alertes }: { alertes: Alerte[] }) => {
             return (
               <DropdownMenuItem
                 key={a.id}
-                className="flex items-start gap-2 py-2 cursor-default focus:bg-muted"
-                onSelect={(e) => e.preventDefault()}
+                className="flex items-start gap-2 py-2 cursor-pointer focus:bg-muted"
+                onSelect={() => onAlerte?.(a)}
               >
                 <Icon className={`size-4 mt-0.5 shrink-0 ${tone}`} />
                 <div className="min-w-0 flex-1">

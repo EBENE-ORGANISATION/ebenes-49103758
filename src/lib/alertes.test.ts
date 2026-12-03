@@ -2,7 +2,26 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
-import { dettesPaie } from "./alertes";
+import { dettesPaie, getAlertes } from "./alertes";
+
+it("associe l'alerte de facture impayée à son identifiant", () => {
+  const alertes = getAlertes({
+    donneesMensuelles: {
+      "2020-1": {
+        transactions: [],
+        primes: {},
+        factures: [{
+          id: 42, numero: "F-42", client: "Client", date: "2020-01-01",
+          lignes: [], reduction: 0, avecTva: false, statut: "en_attente",
+          totalHT: 10000, totalTva: 0, totalTtc: 10000,
+        }],
+      },
+    },
+    employes: [],
+    articles: [],
+  });
+  expect(alertes.find((a) => a.categorie === "facture")?.factureId).toBe("42");
+});
 
 const ecriture = (date: string, lignes: [string, number, number][]) => ({
   id: 1, journal: "OD", numeroPiece: "x", libelle: "", statut: "valide", date,

@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { enregistrerFichier, TYPE_XLSX } from "@/lib/fichiers";
 import { classeurXlsx, feuillesExport, lireTauxClasseur, ErreurClasseur, FEUILLE_TAUX } from "@/lib/exportClasseur";
 import { useAuth } from "@/hooks/useAuth";
-import { getAlertes } from "@/lib/alertes";
+import { getAlertes, type Alerte } from "@/lib/alertes";
 import { useTenant } from "@/hooks/useTenant";
 import { useActivites } from "@/hooks/data/useActivites";
 import { useActiviteFilter } from "@/hooks/useActiviteFilter";
@@ -296,6 +296,29 @@ const Index = () => {
     navigate({ search: params.toString() });
   }, [location.search, navigate]);
 
+  const ouvrirAlerte = (a: Alerte) => {
+    const tab = {
+      facture: showCommercial && "commercial",
+      fiscal: showFisc && "fisc",
+      rh: showGrh && "grh",
+      stock: showStock && "stock",
+      tresorerie: showCompta && "compta",
+    }[a.categorie];
+    if (!tab) return;
+
+    handleTabChange(tab);
+    if (a.categorie !== "facture") return;
+    if (a.date) {
+      const [anneeFacture, moisFacture] = a.date.split("-");
+      setAnnee(Number(anneeFacture));
+      setMois(Number(moisFacture));
+    }
+    const facture = Object.values(store.donneesMensuelles)
+      .flatMap((m) => m.factures ?? [])
+      .find((f) => String(f.id) === a.factureId);
+    setPreviewFacture(facture ?? null);
+  };
+
   // P7 — Raccourcis clavier globaux (Ctrl+1..8 → changer d'onglet)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -347,6 +370,7 @@ const Index = () => {
         onShowArchives={() => setShowArchives(true)}
         lastSaved={store.lastSaved}
         alertes={alertes}
+        onAlerte={ouvrirAlerte}
       />
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-6 space-y-3 sm:space-y-5">

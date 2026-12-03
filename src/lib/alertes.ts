@@ -21,6 +21,7 @@ export interface Alerte {
   titre: string;
   description: string;
   date?: string;
+  factureId?: string;
 }
 
 export interface AlertesStoreInput {
@@ -98,6 +99,7 @@ export const getAlertes = (store: AlertesStoreInput): Alerte[] => {
       if (age > 30) {
         alertes.push({
           id: `facture-${f.id}`,
+          factureId: String(f.id),
           categorie: "facture",
           severite: age > 60 ? "danger" : "warning",
           titre: `Facture ${f.numero} impayée`,
