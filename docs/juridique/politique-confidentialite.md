@@ -1,6 +1,6 @@
 # Politique de confidentialité — Ébène Suite
 
-**Version du 28 novembre 2026**
+**Version du 28 novembre 2026, mise à jour le 3 décembre 2026** (précisions sur la connexion avec Google)
 
 Cette politique explique quelles données personnelles Ébène Suite traite, pourquoi, avec qui elles sont partagées, combien de temps elles sont gardées et quels sont vos droits. Elle s'applique au site ebnservicess.com et aux applications Ébène Suite (navigateur, Windows et Android).
 
@@ -33,6 +33,12 @@ Si vous êtes salarié, client ou fournisseur d'une entreprise qui utilise Ébè
 - mot de passe : il est haché par le service d'authentification et nous ne pouvons pas le lire. Aucun mot de passe ne vous est envoyé par e-mail : à la création d'un compte salarié, vous recevez un lien d'activation personnel, à usage unique et valable peu de temps, qui vous permet de choisir vous-même votre mot de passe. Si un administrateur définit un mot de passe pour vous, vous devez le changer à la première connexion ;
 - double authentification : facteur d'authentification et codes de secours, ces derniers protégés par une empreinte à clé ;
 - identifiant de l'appareil, et pour le portail salarié une empreinte de l'appareil reconnu, utilisés pour détecter un nouvel appareil.
+
+**Connexion avec Google** (seulement si vous choisissez « Se connecter avec Google »)
+- Google nous transmet votre nom, votre adresse e-mail, votre photo de profil et l'identifiant de votre compte Google. Nous ne recevons jamais votre mot de passe Google ;
+- ces informations servent uniquement à vous identifier et à vous connecter à votre compte Ébène Suite. Nous ne les utilisons pas pour de la publicité, nous ne les vendons pas et nous ne les transmettons à personne d'autre que nos prestataires techniques (section 5) ;
+- nous ne demandons aucun accès à vos e-mails, à vos fichiers ni à d'autres données de votre compte Google ;
+- vous pouvez retirer cet accès à tout moment dans les paramètres de votre compte Google (rubrique « Sécurité », applications tierces). Pour continuer à utiliser Ébène Suite, connectez-vous alors avec votre adresse e-mail et votre mot de passe ; si vous n'en avez pas encore, choisissez-en un avec « Mot de passe oublié » sur la page de connexion.
 
 **Sécurité et journal d'activité**
 - dates de connexion, adresse IP, type de navigateur ou d'appareil ;
@@ -73,6 +79,7 @@ Les données sont accessibles uniquement :
 | Prestataire | Rôle et données reçues | Localisation |
 | --- | --- | --- |
 | Supabase | Base de données, authentification, stockage des fichiers et sauvegardes, fonctions serveur : toutes les données du service | Serveurs en Irlande (Union européenne) ; société établie aux États-Unis |
+| Google (connexion) | Si vous choisissez « Se connecter avec Google » : vérification de votre identité, puis transmission de votre nom, adresse e-mail, photo de profil et identifiant Google | États-Unis et autres pays où Google opère |
 | Google (Gemini) | Lecture automatique des factures : l'image complète de la facture envoyée | États-Unis et autres pays où Google opère |
 | Resend | Envoi des e-mails : adresse, nom, contenu du message (par exemple lien de confirmation, adresse IP et navigateur de l'appareil à confirmer, lien d'activation à usage unique, montant net d'un bulletin) | États-Unis |
 | Cloudflare | Hébergement et distribution du site ebnservicess.com | Réseau mondial ; société établie aux États-Unis |
