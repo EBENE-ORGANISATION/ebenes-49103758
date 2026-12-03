@@ -1,7 +1,7 @@
 {
   "name": "vite_react_shadcn_ts",
   "private": true,
-  "version": "2.6.6",
+  "version": "2.6.7",
   "type": "module",
   "main": "electron/main.cjs",
   "description": "EBENE SERVICES — Système de gestion d'entreprise",
@@ -22,7 +22,7 @@
   },
   "build": {
     "appId": "com.ebeneservices.app",
-    "productName": "EBENE SERVICES",
+    "productName": "Ébène Suite",
     "copyright": "© EBENE SERVICES",
     "directories": {
       "output": "dist-electron",
@@ -36,6 +36,7 @@
     ],
     "asar": true,
     "win": {
+      "executableName": "EBENE SERVICES",
       "target": [
         {
           "target": "nsis",
@@ -52,7 +53,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "EBENE SERVICES",
+      "shortcutName": "Ébène Suite",
+      "artifactName": "Ebene-Suite-Setup-${version}.${ext}",
       "installerIcon": "public/icons/icon.ico",
       "uninstallerIcon": "public/icons/icon.ico",
       "deleteAppDataOnUninstall": false
