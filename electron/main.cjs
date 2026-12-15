@@ -54,6 +54,8 @@ let dernierCheck = 0;
 let versionTrouvee = null; // une fois trouvée, inutile de redemander (ni de rouvrir la fenêtre)
 
 function verifierMiseAJour() {
+  // Le Microsoft Store gère les mises à jour du paquet.
+  if (process.windowsStore) return;
   if (isDev || versionTrouvee) return;
   if (Date.now() - dernierCheck < UPDATE_MIN_GAP_MS) return;
   dernierCheck = Date.now();

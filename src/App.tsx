@@ -52,7 +52,7 @@ const App = () => (
           <MfaGate />
           <MfaEnrollRequiredGate />
           <AcceptationCguGate />
-          <AndroidUpdateChecker />
+          {import.meta.env.VITE_CANAL !== "play" && <AndroidUpdateChecker />}
           <Suspense fallback={null}>
           <Routes>
             <Route path="/cabinet" element={<ProtectedRoute><Cabinet /></ProtectedRoute>} />

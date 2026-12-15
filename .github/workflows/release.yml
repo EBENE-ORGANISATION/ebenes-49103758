@@ -2,9 +2,8 @@ name: Release (Windows + Android)
 
 # Publication complète d'une version, entièrement sur GitHub :
 #   npm version X.Y.Z --no-git-tag-version  →  commit  →  git tag vX.Y.Z  →  git push origin main vX.Y.Z
-# La release est créée en brouillon, remplie par les builds Windows et Android,
-# puis publiée seulement si les deux réussissent (jamais de release à moitié vide
-# vue par l'auto-update).
+# Le brouillon est publié dès que les builds Windows et Android (APK) réussissent.
+# Le job Play ajoute l'AAB indépendamment, avant ou après publication.
 
 on:
   push:
@@ -37,6 +36,11 @@ jobs:
           PKG=$(node -p "require('./package.json').version")
           if [ "v$PKG" != "$TAG" ]; then
             echo "::error::Le tag $TAG ne correspond pas à package.json (v$PKG)."
+            exit 1
+          fi
+          IFS=. read -r MA MI PA <<< "$PKG"
+          if (( MI > 99 || PA > 99 )); then
+            echo "::error::La mineure et le correctif doivent être <= 99 pour le versionCode Android."
             exit 1
           fi
           echo "version=$PKG" >> "$GITHUB_OUTPUT"
@@ -205,7 +209,111 @@ jobs:
           OUT=android/app/build/outputs/apk/release
           gh release upload "$TAG" $OUT/Ebene-Suite.apk --repo "$GITHUB_REPOSITORY" --clobber
 
-  # ── 4. Publier la release (seulement si Windows ET Android ont réussi) ────
+  # ── 4. Android Play (AAB) ────────────────────────────────────────────────
+  android-play:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      # Le runner ubuntu-latest embarque déjà l'Android SDK.
+      - name: Install Android SDK components
+        run: |
+          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;android-36" \
+            "build-tools;35.0.0" \
+            "platform-tools"
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+
+      - name: Install JS dependencies
+        run: npm install
+
+      - name: Build web assets
+        run: VITE_CANAL=play npm run build
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      # versionCode dérivé de la version (2.3.0 → 20300) : chaque release est
+      # installable par-dessus la précédente.
+      - name: Build Release AAB
+        working-directory: android
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -o pipefail
+          IFS=. read -r MA MI PA <<< "$VERSION"
+          CODE=$((MA * 10000 + MI * 100 + PA))
+          for i in 1 2 3; do
+            echo "==== Build AAB $VERSION (code $CODE) — tentative $i/3 ===="
+            if ./gradlew bundleRelease --no-daemon --stacktrace -PappVersionCode=$CODE -PappVersionName=$VERSION; then
+              exit 0
+            fi
+            ./gradlew --stop || true
+            sleep 20
+          done
+          echo "::error::Build AAB échoué après 3 tentatives."
+          exit 1
+
+      - name: Signer et vérifier l'AAB
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          export LC_ALL=C
+          : "${ANDROID_KEYSTORE_BASE64:?Secret ANDROID_KEYSTORE_BASE64 absent}"
+          KS=$(mktemp)
+          trap 'rm -f "$KS"' EXIT
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KS"
+          AAB=Ebene-Suite-Play.aab
+          jarsigner -keystore "$KS" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -keypass:env ANDROID_KEY_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 \
+            -signedjar "$AAB" android/app/build/outputs/bundle/release/app-release.aab "$ANDROID_KEY_ALIAS"
+          jarsigner -verify "$AAB"
+
+          # Premier certificat de la chaîne, sans interrompre keytool.
+          empreinte() {
+            awk '/^[[:space:]]*SHA[- ]?256[[:space:]]*:/ && !vu++ {
+              sub(/^[^:]*:/, ""); gsub(/[:[:space:]]/, ""); print toupper($0)
+            }'
+          }
+          ATTENDUE=$(keytool -list -v -keystore "$KS" -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD | empreinte)
+          SIGNATAIRE=$(keytool -printcert -jarfile "$AAB" | empreinte)
+          if [[ ! $SIGNATAIRE =~ ^[0-9A-F]{64}$ || $SIGNATAIRE != "$ATTENDUE" ]]; then
+            echo "::error::Empreinte SHA-256 du signataire absente ou incorrecte."
+            exit 1
+          fi
+
+      - name: Envoyer dans la release
+        run: gh release upload "$TAG" Ebene-Suite-Play.aab --repo "$GITHUB_REPOSITORY" --clobber
+
+  # ── 5. Publier la release (seulement si Windows ET Android ont réussi) ────
   publish:
     needs: [prepare, windows, android]
     runs-on: ubuntu-latest

@@ -176,6 +176,7 @@ const en: Translation = {
     exercice_clos: "Un cabinet ne rouvre pas et ne supprime pas un exercice clos : le client ou son administrateur doit le faire.",
   },
   common: {
+    supprimer_compte: "Delete my account",
     save: "Save",
     cancel: "Cancel",
     delete: "Delete",

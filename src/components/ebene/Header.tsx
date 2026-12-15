@@ -174,6 +174,10 @@ export const Header = ({
     showUsersAdmin && { cle: "users", icone: Users, libelle: "Utilisateurs", to: `/admin/users${sid}` },
     showAuditLog && { cle: "audit", icone: History, libelle: "Audit", to: `/admin/audit${sid}` },
     showParamSociete && { cle: "parametres", icone: Settings2, libelle: "Paramètres société", to: `/admin/societe${sid}` },
+    {
+      cle: "suppression", icone: Trash2, libelle: t("common.supprimer_compte"), separe: true,
+      onSelect: () => window.open("https://ebnservicess.com/confidentialite#section-11", "_blank", "noopener"),
+    },
   ].filter(Boolean) as ActionMenu[];
 
   const actionsSecondaires = actions.map(({ cle, icone: Icone, libelle, onSelect, to, separe }) => (

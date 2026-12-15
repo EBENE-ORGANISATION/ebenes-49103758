@@ -405,6 +405,13 @@ export const PortailEmploye = () => {
     );
   }
 
+  const lienSuppression = (
+    <a href="https://ebnservicess.com/confidentialite#section-11" target="_blank" rel="noopener"
+      className="block mt-2 text-center text-xs text-muted-foreground underline">
+      {t("common.supprimer_compte")}
+    </a>
+  );
+
   // ─── Cas : compte non lié à un employé ─────────────────────────────────
   if (!employe) {
     return (
@@ -441,6 +448,7 @@ export const PortailEmploye = () => {
               </div>
             </CardContent>
           </Card>
+          {lienSuppression}
         </main>
       </div>
     );
@@ -985,6 +993,7 @@ export const PortailEmploye = () => {
 
         <footer className="text-center text-xs text-muted-foreground py-4">
           Portail self-service — vos données sont strictement personnelles.
+          {lienSuppression}
         </footer>
       </main>
     </div>

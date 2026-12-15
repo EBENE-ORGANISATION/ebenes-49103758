@@ -31,7 +31,14 @@ function versHtml(md) {
     const l = lignes[i];
     if (!l.trim()) { i++; continue; }
     const titre = /^(#{1,3}) (.*)$/.exec(l);
-    if (titre) { const n = titre[1].length; html.push(`<h${n}>${enLigne(titre[2])}</h${n}>`); i++; continue; }
+    if (titre) {
+      const n = titre[1].length;
+      const numero = /^(\d+)\. /.exec(titre[2]);
+      const id = numero ? ` id="section-${numero[1]}"` : "";
+      html.push(`<h${n}${id}>${enLigne(titre[2])}</h${n}>`);
+      i++;
+      continue;
+    }
     if (/^---+$/.test(l.trim())) { html.push("<hr>"); i++; continue; }
     if (l.startsWith("|")) {
       const rangs = [];
