@@ -84,12 +84,11 @@ self.addEventListener("fetch", (event) => {
   // Un token de récupération ne doit jamais être mis en cache.
   if (req.mode === "navigate" && url.search) return;
 
-  // Cache-first pour assets statiques (même origine ou Google Fonts)
+  // Cache-first pour les assets statiques de même origine. Google Fonts reste
+  // au navigateur : la CSP (connect-src) refuse le fetch depuis ce SW.
   const sameOrigin = url.origin === self.location.origin;
-  const isFontHost =
-    url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
 
-  if ((sameOrigin && isStaticAsset(url)) || isFontHost) {
+  if (sameOrigin && isStaticAsset(url)) {
     event.respondWith(cacheFirst(req));
     return;
   }
