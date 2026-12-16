@@ -33,16 +33,17 @@ describe("Accueil", () => {
   });
 
   it.each([
-    ["fr", "Demander une démo", "Bonjour, je souhaite une démonstration d'Ébène Suite."],
-    ["en", "Request a demo", "Hello, I would like a demo of Ébène Suite."],
-  ])("ouvre WhatsApp avec le message encodé en %s", async (langue, libelle, message) => {
+    ["fr", "Demander une démo", "Nous contacter", "Bonjour, je souhaite une démonstration d'Ébène Suite."],
+    ["en", "Request a demo", "Contact us", "Hello, I would like a demo of Ébène Suite."],
+  ])("ouvre WhatsApp avec le message encodé en %s", async (langue, libelle, nous, message) => {
     await i18n.changeLanguage(langue);
     monter();
     const demos = screen.getAllByRole("link", { name: libelle });
     expect(demos).toHaveLength(3);
-    const contact = screen.getByRole("link", { name: /WhatsApp.*\+228 92 45 08 40/ });
+    const contact = screen.getByRole("link", { name: nous });
+    expect(contact).toHaveAttribute("href", "https://wa.me/22890361313");
+    demos.forEach((lien) => expect(lien).toHaveAttribute("href", `https://wa.me/22890361313?text=${encodeURIComponent(message)}`));
     for (const lien of [...demos, contact]) {
-      expect(lien).toHaveAttribute("href", `https://wa.me/22892450840?text=${encodeURIComponent(message)}`);
       expect(lien).toHaveAttribute("target", "_blank");
       expect(lien).toHaveAttribute("rel", "noopener");
     }

@@ -9,10 +9,9 @@ import bulletins from "@/assets/accueil/bulletins.webp";
 import journal from "@/assets/accueil/journal.webp";
 import type fr from "@/i18n/locales/fr";
 
-const WHATSAPP = "22892450840";
+const WHATSAPP = "https://wa.me/22890361313";
 const EMAIL = "ebnservicess@gmail.com";
 const SITE = "https://ebnservicess.com";
-const PHONE = "+228 92 45 08 40";
 
 type Contenu = typeof fr.accueil;
 
@@ -60,7 +59,7 @@ export default function Accueil() {
   const [captureEtat, setCaptureEtat] = useState<"attente" | "prete" | "erreur">("attente");
   const { t } = useTranslation();
   const a = t("accueil", { returnObjects: true }) as Contenu;
-  const whatsapp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.contact.message)}`;
+  const whatsapp = `${WHATSAPP}?text=${encodeURIComponent(a.contact.message)}`;
   const lienDemo = <a href={whatsapp} target="_blank" rel="noopener">{a.contact.demo}</a>;
 
   async function copierEmail() {
@@ -222,7 +221,7 @@ export default function Accueil() {
             </div>
             <div className="flex flex-col items-start gap-3">
               <Button asChild className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground focus-visible:ring-offset-primary">
-                <a href={whatsapp} target="_blank" rel="noopener">WhatsApp : {PHONE}</a>
+                <a href={WHATSAPP} target="_blank" rel="noopener">{a.contact.nous}</a>
               </Button>
               <div className="flex max-w-full flex-wrap items-center gap-2">
                 <span className="sr-only">{a.contact.email}</span>

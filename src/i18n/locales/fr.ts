@@ -74,6 +74,7 @@ const fr = {
     contact: {
       titre: "Une question sur la paie, la compta ou le fiscal ?",
       demo: "Demander une démo",
+      nous: "Nous contacter",
       message: "Bonjour, je souhaite une démonstration d'Ébène Suite.",
       email: "E-mail",
       copier: "Copier",

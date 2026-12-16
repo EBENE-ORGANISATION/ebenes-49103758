@@ -76,6 +76,7 @@ const en: Translation = {
     contact: {
       titre: "A question about payroll, accounting or tax?",
       demo: "Request a demo",
+      nous: "Contact us",
       message: "Hello, I would like a demo of Ébène Suite.",
       email: "Email",
       copier: "Copy",
