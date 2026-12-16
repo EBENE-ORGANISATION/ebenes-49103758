@@ -12,3 +12,6 @@
 # Page de téléchargement générique (toutes plateformes)
 /telecharger   https://github.com/EBENE-ORGANISATION/ebenes-49103758/releases/latest   302
 /download      https://github.com/EBENE-ORGANISATION/ebenes-49103758/releases/latest   302
+
+# L'application utilise des adresses en #/ : /auth seul affichait l'accueil
+/auth          /#/auth   302
