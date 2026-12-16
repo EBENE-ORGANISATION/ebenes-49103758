@@ -567,6 +567,7 @@ const en: Translation = {
     label_email: "Email",
     label_password: "Password",
     notice_save_creds: "Save this information — it will not be shown again. Pass it to the company administrator.",
+    invite_failed: "The account <0>{{email}}</0> was created, but the invitation email was not sent. Use “Reset password” in the user list, or ask them to use “Forgot password?” on the sign-in page.",
     invite_sent: "An invitation email has been sent to <0>{{email}}</0> so they can set their password.",
     close: "Close",
     society_name: "Company name *",

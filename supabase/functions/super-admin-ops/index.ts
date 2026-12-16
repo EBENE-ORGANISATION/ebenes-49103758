@@ -2,7 +2,7 @@
 // Toutes les opérations super-admin transitent par ici. Le service-role key
 // n'est JAMAIS exposé côté client. Chaque action vérifie que l'appelant a
 // bien le rôle `admin_general` (ou `super_admin`) avant d'exécuter.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import { supprimerSociete } from "./supprimerSociete.ts";
 import { niveauAuth } from "../_shared/niveauAuth.ts";
 
@@ -17,6 +17,45 @@ const json = (status: number, body: unknown) =>
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+
+const SITE = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://ebnservicess.com").replace(/\/+$/, "");
+
+/**
+ * Envoie un lien pour choisir son mot de passe (retour lu par recuperationMotDePasse.ts).
+ * Rend true seulement si Resend a accepté l'e-mail. `sujet` et `intro` : textes fixes, sans saisie.
+ */
+async function envoyerLien(admin: SupabaseClient, email: string, sujet: string, intro: string): Promise<boolean> {
+  try {
+    const cle = Deno.env.get("RESEND_API_KEY");
+    if (!cle) throw new Error("RESEND_API_KEY absente");
+    const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
+    const jeton = data?.properties?.hashed_token;
+    if (error || !jeton) throw error ?? new Error("Lien indisponible");
+    const lien = `${SITE}/?token_hash=${encodeURIComponent(jeton)}&amp;type=recovery`;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: "EBENE Services <noreply@ebnservicess.com>",
+        to: [email],
+        subject: sujet,
+        html: `
+          <div style="font-family:sans-serif;max-width:520px;margin:auto">
+            <p>Bonjour,</p>
+            <p>${intro}</p>
+            <p><a href="${lien}" style="display:inline-block;background:#1a1a1a;color:#fff;border-radius:8px;padding:12px 16px;text-decoration:none">Choisir mon mot de passe</a></p>
+            <p style="font-size:.9em">Ce lien est personnel, à usage unique et valable peu de temps. S'il a expiré, utilisez « Mot de passe oublié » sur la page de connexion avec cette adresse.</p>
+            <p style="color:#666;font-size:.85em">Si vous n'attendiez pas ce message, ignorez-le.</p>
+          </div>`,
+      }),
+    });
+    if (!res.ok) throw new Error(`Resend ${res.status}`);
+    return true;
+  } catch (e) {
+    console.error("super-admin-ops : envoi du lien échoué", e);
+    return false;
+  }
+}
 
 interface Body {
   action: string;
@@ -122,6 +161,7 @@ Deno.serve(async (req) => {
           method: "invite" | "password";
           password?: string;
           already_existed?: boolean;
+          email_envoye?: boolean;
         } = { user_id: null, email: null, method };
 
         // Vérifier si l'email correspond déjà à un utilisateur
@@ -134,10 +174,11 @@ Deno.serve(async (req) => {
 
         if (existing) {
           invited = { user_id: existing.id, email: existing.email ?? targetEmail, method, already_existed: true };
-        } else if (method === "password") {
+        } else {
+          // Mode invitation : sans mot de passe, choisi ensuite par le lien de l'e-mail
           const { data: created, error: cErr } = await admin.auth.admin.createUser({
             email: targetEmail,
-            password: String(admin_password),
+            password: method === "password" ? String(admin_password) : undefined,
             email_confirm: true,
             user_metadata: { nom: admin_nom || "" },
           });
@@ -151,39 +192,44 @@ Deno.serve(async (req) => {
           invited = {
             user_id: adminUserId,
             email: targetEmail,
-            method: "password",
-            password: String(admin_password),
+            method,
+            password: method === "password" ? String(admin_password) : undefined,
           };
-        } else {
-          // Mode invitation : envoie email pour définir le mdp
-          const redirectTo = `${new URL(req.url).origin.replace("functions.supabase.co", "lovable.app")}/auth`;
-          const { data: invite, error: invErr } = await admin.auth.admin.inviteUserByEmail(
-            targetEmail,
-            { redirectTo, data: admin_nom ? { nom: admin_nom } : undefined },
-          );
-          if (invErr) {
-            return json(207, {
-              warning: "Société créée, invitation échouée : " + invErr.message,
-              societe,
-            });
-          }
-          adminUserId = invite?.user?.id ?? null;
-          invited = { user_id: adminUserId, email: targetEmail, method: "invite" };
         }
 
         // Lier le compte à la société + rôle admin + nom de profil
-        if (adminUserId) {
-          await admin.from("user_societes").upsert(
-            { user_id: adminUserId, societe_id: societe.id, created_by: userId },
-            { onConflict: "user_id,societe_id", ignoreDuplicates: true },
+        const { error: lienErr } = await admin.from("user_societes").upsert(
+          { user_id: adminUserId, societe_id: societe.id, created_by: userId },
+          { onConflict: "user_id,societe_id", ignoreDuplicates: true },
+        );
+        if (lienErr) {
+          return json(207, {
+            warning: `Société créée, mais le compte n'y est pas rattaché (${lienErr.message}). Aucun e-mail envoyé. Supprimez la société, recréez-la avec la même adresse, puis réinitialisez le mot de passe du compte.`,
+            societe,
+          });
+        }
+        const { error: roleErr } = await admin.from("user_roles").upsert(
+          { user_id: adminUserId, role: "admin" },
+          { onConflict: "user_id,role", ignoreDuplicates: true },
+        );
+        if (roleErr) {
+          return json(207, {
+            warning: `Société créée et compte rattaché, mais sans le rôle admin (${roleErr.message}). Aucun e-mail envoyé. Attribuez le rôle dans la liste des utilisateurs, puis réinitialisez le mot de passe.`,
+            societe,
+          });
+        }
+        if (admin_nom) {
+          const { error: nomErr } = await admin.from("profiles").update({ nom: admin_nom }).eq("user_id", adminUserId);
+          if (nomErr) console.error("create_societe : nom du profil", nomErr);
+        }
+
+        if (!existing && method === "invite") {
+          invited.email_envoye = await envoyerLien(
+            admin,
+            targetEmail,
+            "Votre accès administrateur — Ébène Suite",
+            "Votre société a été créée sur Ébène Suite et vous en êtes l'administrateur. Choisissez votre mot de passe pour activer votre accès.",
           );
-          await admin.from("user_roles").upsert(
-            { user_id: adminUserId, role: "admin" },
-            { onConflict: "user_id,role", ignoreDuplicates: true },
-          );
-          if (admin_nom) {
-            await admin.from("profiles").update({ nom: admin_nom }).eq("user_id", adminUserId);
-          }
         }
 
         return json(200, { societe, invited });
@@ -309,13 +355,14 @@ Deno.serve(async (req) => {
       case "reset_password": {
         const { email } = p;
         if (!email) return json(400, { error: "email requis" });
-        const redirectTo = `${new URL(req.url).origin.replace("functions.supabase.co", "lovable.app")}/auth`;
-        const { error } = await admin.auth.admin.generateLink({
-          type: "recovery",
-          email,
-          options: { redirectTo },
-        });
-        if (error) return json(400, { error: error.message });
+        const envoye = await envoyerLien(
+          admin,
+          String(email),
+          "Réinitialisation de votre mot de passe — Ébène Suite",
+          "Une réinitialisation de votre mot de passe Ébène Suite a été demandée par l'administrateur.",
+        );
+        // Statut 200 : callSuperAdmin n'affiche le texte de `error` que sur une réponse 2xx
+        if (!envoye) return json(200, { error: "L'e-mail n'a pas pu être envoyé, réessayez." });
         return json(200, { ok: true });
       }
 

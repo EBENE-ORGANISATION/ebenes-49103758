@@ -575,6 +575,7 @@ const fr = {
     label_email: "Email",
     label_password: "Mot de passe",
     notice_save_creds: "Notez ces informations — elles ne seront plus affichées. Transmettez-les à l'administrateur de la société.",
+    invite_failed: "Le compte <0>{{email}}</0> est créé, mais l'email d'invitation n'est pas parti. Utilisez « Réinitialiser mot de passe » dans la liste des utilisateurs, ou demandez-lui de faire « Mot de passe oublié » sur la page de connexion.",
     invite_sent: "Un email d'invitation a été envoyé à <0>{{email}}</0> pour qu'il définisse son mot de passe.",
     close: "Fermer",
     society_name: "Nom de la société *",

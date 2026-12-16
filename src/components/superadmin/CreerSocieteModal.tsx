@@ -88,6 +88,8 @@ export const CreerSocieteModal = ({ open, onOpenChange, onCreated }: Props) => {
     password?: string;
     method?: AdminMethod;
     already_existed?: boolean;
+    email_envoye?: boolean;
+    warning?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -133,7 +135,8 @@ export const CreerSocieteModal = ({ open, onOpenChange, onCreated }: Props) => {
       // 1. Création société + config + invitation
       const res = await callSuperAdmin<{
         societe: { id: string; slug: string };
-        invited: { email: string | null; method: AdminMethod; password?: string; already_existed?: boolean };
+        invited?: { email: string | null; method: AdminMethod; password?: string; already_existed?: boolean; email_envoye?: boolean };
+        warning?: string;
       }>("create_societe", {
         nom, slug, plan,
         admin_email: adminEmail.trim(),
@@ -184,8 +187,11 @@ export const CreerSocieteModal = ({ open, onOpenChange, onCreated }: Props) => {
         password: res.invited?.password,
         method: res.invited?.method ?? adminMethod,
         already_existed: res.invited?.already_existed,
+        email_envoye: res.invited?.email_envoye,
+        warning: res.warning,
       });
-      toast.success(t("creer.created_toast"));
+      if (res.warning) toast.warning(res.warning);
+      else toast.success(t("creer.created_toast"));
       onCreated();
     } catch (e) {
       toast.error((e as Error).message);
@@ -222,7 +228,9 @@ export const CreerSocieteModal = ({ open, onOpenChange, onCreated }: Props) => {
                 </Button>
               </div>
             </div>
-            {createdInfo?.already_existed ? (
+            {createdInfo?.warning ? (
+              <p role="alert" className="text-sm text-destructive">{createdInfo.warning}</p>
+            ) : createdInfo?.already_existed ? (
               <p className="text-xs text-muted-foreground">
                 <Trans
                   i18nKey="creer.already_existed"
@@ -248,9 +256,9 @@ export const CreerSocieteModal = ({ open, onOpenChange, onCreated }: Props) => {
                 <p className="text-xs text-muted-foreground"><AlertTriangle className="size-4 inline-block align-text-bottom mr-1" aria-hidden="true" /> {t("creer.notice_save_creds")}</p>
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className={createdInfo?.email_envoye ? "text-xs text-muted-foreground" : "text-sm text-destructive"}>
                 <Trans
-                  i18nKey="creer.invite_sent"
+                  i18nKey={createdInfo?.email_envoye ? "creer.invite_sent" : "creer.invite_failed"}
                   values={{ email: createdInfo?.email ?? adminEmail }}
                   components={[<strong key="0" />]}
                 />
