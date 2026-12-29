@@ -3,7 +3,8 @@ name: Release (Windows + Android)
 # Publication complète d'une version, entièrement sur GitHub :
 #   npm version X.Y.Z --no-git-tag-version  →  commit  →  git tag vX.Y.Z  →  git push origin main vX.Y.Z
 # Le brouillon est publié dès que les builds Windows et Android (APK) réussissent.
-# Le job Play ajoute l'AAB indépendamment, avant ou après publication.
+# Les jobs Play (AAB) et Microsoft Store (AppX) ajoutent leur fichier indépendamment,
+# avant ou après publication.
 
 on:
   push:
@@ -313,7 +314,48 @@ jobs:
       - name: Envoyer dans la release
         run: gh release upload "$TAG" Ebene-Suite-Play.aab --repo "$GITHUB_REPOSITORY" --clobber
 
-  # ── 5. Publier la release (seulement si Windows ET Android ont réussi) ────
+  # ── 5. Microsoft Store (AppX) ────────────────────────────────────────────
+  # Paquet non signé : le Store le signe. Indépendant de la publication.
+  windows-store:
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build AppX
+        run: npm run electron:build:win -- appx --publish never
+
+      - name: Vérifier l'identité et envoyer dans la release
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appx = "dist-electron\Ebene-Suite-Store-$env:VERSION.appx"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $appx).Path)
+          $lecteur = [IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
+          $paquet = ([xml]$lecteur.ReadToEnd()).Package
+          $lecteur.Dispose(); $zip.Dispose()
+          $attendu = (Get-Content package.json -Raw | ConvertFrom-Json).build.appx
+          if ($paquet.Identity.Name -cne $attendu.identityName -or
+              $paquet.Identity.Publisher -cne $attendu.publisher -or
+              $paquet.Identity.Version -cne "$env:VERSION.0" -or
+              $paquet.Properties.PublisherDisplayName -cne $attendu.publisherDisplayName) {
+            Write-Host '::error::Identité du paquet Store incorrecte.'; exit 1
+          }
+          gh release upload $env:TAG $appx --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+  # ── 6. Publier la release (seulement si Windows ET Android ont réussi) ────
   publish:
     needs: [prepare, windows, android]
     runs-on: ubuntu-latest

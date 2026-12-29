@@ -59,6 +59,19 @@
       "uninstallerIcon": "public/icons/icon.ico",
       "deleteAppDataOnUninstall": false
     },
+    "appx": {
+      "identityName": "EBENESERVICES.bneSuite",
+      "publisher": "CN=ABF14EE6-2F6A-45E2-8BF7-1A8A633848FD",
+      "publisherDisplayName": "EBENE SERVICES",
+      "applicationId": "EbeneSuite",
+      "displayName": "Ébène Suite",
+      "backgroundColor": "#3D0000",
+      "languages": [
+        "fr-FR",
+        "en-US"
+      ],
+      "artifactName": "Ebene-Suite-Store-${version}.${ext}"
+    },
     "publish": [
       {
         "provider": "github",
